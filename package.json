@@ -1,0 +1,17 @@
+{
+  "name": "hci-project",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Full-stack Angular and Express project for HCI",
+  "scripts": {
+    "start": "npm run dev",
+    "dev": "concurrently -n \"SERVER,CLIENT\" -c \"blue,green\" \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm start --prefix client",
+    "build": "npm run build --prefix server && npm run build --prefix client",
+    "install:all": "npm install && npm install --prefix server && npm install --prefix client"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
