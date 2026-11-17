@@ -19,6 +19,24 @@ export const routes: Routes = [
         data: { title: 'User management', crumb: 'Users' },
         loadComponent: () => import('./features/admin/users/users-page.component').then((m) => m.UsersPageComponent),
       },
+      {
+        path: 'courses',
+        title: 'Course management · Edura',
+        data: { title: 'Course management', crumb: 'Courses' },
+        loadComponent: () => import('./features/admin/courses/courses-page.component').then((m) => m.CoursesPageComponent),
+        children: [
+          {
+            path: 'new',
+            title: 'New course · Edura',
+            loadComponent: () => import('./features/admin/courses/course-drawer/course-drawer.component').then((m) => m.CourseDrawerComponent),
+          },
+          {
+            path: ':id/edit',
+            title: 'Edit course · Edura',
+            loadComponent: () => import('./features/admin/courses/course-drawer/course-drawer.component').then((m) => m.CourseDrawerComponent),
+          },
+        ],
+      },
     ],
   },
   { path: '**', redirectTo: '' }
