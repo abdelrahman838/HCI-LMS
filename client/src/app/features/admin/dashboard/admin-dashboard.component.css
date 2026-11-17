@@ -1,0 +1,52 @@
+.alert { margin-bottom: 24px; align-items: center; }
+.grow { flex: 1; min-width: 0; }
+.min0 { min-width: 0; }
+
+.row { display: grid; gap: 24px; align-items: start; }
+.row-a { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
+.row-b { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+
+.link { font-weight: 500; white-space: nowrap; }
+
+.list { list-style: none; margin: 0; padding: 0; }
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-default);
+}
+.list > :last-child .list-row,
+.list > .list-row:last-child { border-bottom: 0; }
+.when { white-space: nowrap; }
+.actions { display: flex; gap: 12px; }
+.cell-person .name, .cell-person .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.roles { display: flex; flex-direction: column; gap: 20px; }
+.bars { display: flex; flex-direction: column; gap: 18px; padding-bottom: 20px; border-bottom: 1px solid var(--border-default); }
+.bar { display: flex; flex-direction: column; gap: 8px; color: inherit; }
+.bar:hover { text-decoration: none; }
+.bar:hover .fill { background: var(--brand-primary-hover); }
+.bar-label { display: flex; justify-content: space-between; }
+.track { height: 6px; border-radius: 3px; background: var(--border-default); overflow: hidden; }
+.fill { height: 100%; min-width: 4px; border-radius: 3px; background: var(--brand-primary); transition: width 0.4s ease; }
+
+.act-icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0; }
+.act-icon.violet { background: var(--brand-secondary-subtle); color: var(--violet-500); }
+.act-icon.success { background: var(--status-success-subtle); color: var(--status-success); }
+.act-icon.accent { background: var(--brand-accent-subtle); color: var(--brand-accent); }
+.act-icon.danger { background: var(--status-danger-subtle); color: var(--status-danger); }
+
+.attention { color: inherit; }
+.attention:hover { text-decoration: none; background: var(--bg-subtle); margin: 0 -12px; padding: 12px; border-radius: var(--radius-sm); }
+
+@media (max-width: 1180px) {
+  .row-a, .row-b { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .list-row { flex-wrap: wrap; }
+  .actions { width: 100%; }
+  .actions .btn { flex: 1; }
+}
