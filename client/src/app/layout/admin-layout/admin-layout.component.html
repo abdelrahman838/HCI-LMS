@@ -1,0 +1,93 @@
+<a class="skip-link" href="#main-content">Skip to content</a>
+
+<div class="shell">
+  @if (sidebarOpen()) {
+    <div class="scrim" (click)="sidebarOpen.set(false)"></div>
+  }
+
+  <aside class="sidebar" [class.open]="sidebarOpen()" aria-label="Main navigation">
+    <a routerLink="/admin" class="logo" aria-label="Edura home">
+      <span class="logo-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span class="logo-text">Edura</span>
+    </a>
+
+    <nav class="nav">
+      <p class="overline group">Menu</p>
+      @for (link of menu; track link.route) {
+        <a
+          class="nav-item"
+          [routerLink]="link.route"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: !!link.exact }"
+          #rla="routerLinkActive"
+          [attr.aria-current]="rla.isActive ? 'page' : null"
+        >
+          <app-icon [name]="link.icon" />
+          <span class="label">{{ link.label }}</span>
+          @if (link.badge === 'pending' && events.pendingCount()) {
+            <span class="count" [attr.aria-label]="events.pendingCount() + ' pending approvals'">{{ events.pendingCount() }}</span>
+          }
+        </a>
+      }
+
+      <p class="overline group">General</p>
+      <button type="button" class="nav-item" (click)="notYetAvailable('Profile')">
+        <app-icon name="user" /><span class="label">Profile</span>
+      </button>
+      <button type="button" class="nav-item" (click)="notYetAvailable('Settings')">
+        <app-icon name="settings" /><span class="label">Settings</span>
+      </button>
+      <button type="button" class="nav-item" (click)="notYetAvailable('Log out')">
+        <app-icon name="log-out" /><span class="label">Log out</span>
+      </button>
+    </nav>
+
+    <div class="help-card">
+      <p class="h4">Need help?</p>
+      <p class="text-s">Browse the help center or contact support.</p>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="notYetAvailable('The help center')">Get help</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="icon-btn menu-btn" aria-label="Open navigation" (click)="sidebarOpen.set(true)">
+        <app-icon name="menu" />
+      </button>
+
+      <div class="titles">
+        <nav class="crumbs text-s" aria-label="Breadcrumb">
+          @for (crumb of crumbs(); track $index; let last = $last) {
+            <span>{{ crumb }}</span>@if (!last) {<span aria-hidden="true"> / </span>}
+          }
+        </nav>
+        <h1 class="h1">{{ title() }}</h1>
+      </div>
+
+      <form class="search-input global-search" role="search" (submit)="$event.preventDefault(); search(q.value)">
+        <app-icon name="search" [size]="18" />
+        <label class="sr-only" for="global-search">Search users</label>
+        <input #q id="global-search" class="input" type="search" placeholder="Search users by name or email…" />
+      </form>
+
+      <button type="button" class="icon-btn bordered bell" aria-label="Notifications" (click)="notYetAvailable('Notifications')">
+        <app-icon name="bell" />
+        <span class="dot" aria-hidden="true"></span>
+      </button>
+
+      <div class="me">
+        <app-avatar [name]="session.user().name" />
+        <div class="me-text">
+          <p class="text-strong">{{ session.user().name }}</p>
+          <p class="text-s text-secondary">{{ session.user().roleLabel }}</p>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="content" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<app-toast-container />
