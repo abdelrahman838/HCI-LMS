@@ -13,6 +13,12 @@ export const routes: Routes = [
         data: { title: 'Admin overview' },
         loadComponent: () => import('./features/admin/dashboard/admin-dashboard.component').then((m) => m.AdminDashboardComponent),
       },
+      {
+        path: 'users',
+        title: 'User management · Edura',
+        data: { title: 'User management', crumb: 'Users' },
+        loadComponent: () => import('./features/admin/users/users-page.component').then((m) => m.UsersPageComponent),
+      },
     ],
   },
   { path: '**', redirectTo: '' }

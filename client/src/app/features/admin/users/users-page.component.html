@@ -1,0 +1,231 @@
+<div class="page">
+  <!-- Tabs -->
+  <nav class="tabs" aria-label="Filter users by group">
+    @for (tab of tabs; track tab.label) {
+      <button type="button" class="tab" [class.active]="isTabActive(tab)" [attr.aria-pressed]="isTabActive(tab)" (click)="selectTab(tab)">
+        {{ tab.label }}
+        @if (counts(); as c) {
+          <span>({{ c[tab.count].toLocaleString() }})</span>
+        }
+      </button>
+    }
+  </nav>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="search-input search">
+      <app-icon name="search" [size]="18" />
+      <label class="sr-only" for="user-search">Search users</label>
+      <input id="user-search" class="input input-sm" type="search" placeholder="Search by name or email" [value]="searchText()" (input)="onSearch($any($event.target).value)" />
+    </div>
+
+    <label class="sr-only" for="role-filter">Role</label>
+    <select id="role-filter" class="select select-sm filter" [value]="filters().role" (change)="setParams({ role: $any($event.target).value, page: 1 })">
+      <option value="">Role: All</option>
+      <option value="student">Students</option>
+      <option value="instructor">Instructors</option>
+      <option value="admin">Admins</option>
+    </select>
+
+    <label class="sr-only" for="status-filter">Status</label>
+    <select id="status-filter" class="select select-sm filter" [value]="filters().status" (change)="setParams({ status: $any($event.target).value, page: 1 })">
+      <option value="">Status: All</option>
+      <option value="pending">Pending</option>
+      <option value="active">Active</option>
+      <option value="deactivated">Deactivated</option>
+    </select>
+
+    <label class="sr-only" for="joined-filter">Joined</label>
+    <select id="joined-filter" class="select select-sm filter" [value]="filters().joined" (change)="setParams({ joined: $any($event.target).value, page: 1 })">
+      <option value="any">Joined: Any time</option>
+      <option value="7d">Last 7 days</option>
+      <option value="30d">Last 30 days</option>
+      <option value="365d">Last 12 months</option>
+    </select>
+
+    @if (hasFilters()) {
+      <button type="button" class="btn btn-ghost" (click)="clearFilters()">Clear filters</button>
+    }
+
+    <span class="spacer"></span>
+    <button type="button" class="btn btn-secondary" [disabled]="exporting() || !total()" (click)="exportCsv()">
+      <app-icon name="download" [size]="18" /> {{ exporting() ? 'Exporting…' : 'Export' }}
+    </button>
+    <button type="button" class="btn btn-primary" (click)="dialog.set({ kind: 'form', user: null })">
+      <app-icon name="user-plus" [size]="18" /> Add user
+    </button>
+  </div>
+
+  <!-- Bulk bar -->
+  @if (selected().size) {
+    <div class="bulk-bar" role="region" aria-label="Bulk actions">
+      <input type="checkbox" class="checkbox" checked aria-label="Clear selection" (change)="clearSelection()" />
+      <span class="text-strong">{{ selected().size }} selected</span>
+      <span class="spacer"></span>
+      <button type="button" class="btn btn-primary btn-sm" [disabled]="!bulk().pending.length" [title]="bulk().pending.length ? '' : 'None of the selected users are pending'" (click)="approve(bulk().pending)">
+        Approve{{ bulk().pending.length && bulk().pending.length !== selected().size ? ' (' + bulk().pending.length + ')' : '' }}
+      </button>
+      <button type="button" class="btn btn-secondary btn-sm" [disabled]="!bulk().pending.length" (click)="dialog.set({ kind: 'reject', users: bulk().pending })">Reject</button>
+      <button type="button" class="btn btn-secondary btn-sm" [disabled]="!bulk().deactivatable.length" (click)="dialog.set({ kind: 'deactivate', users: bulk().deactivatable })">
+        Deactivate{{ bulk().deactivatable.length && bulk().deactivatable.length !== selected().size ? ' (' + bulk().deactivatable.length + ')' : '' }}
+      </button>
+      <button type="button" class="btn btn-danger btn-sm" [disabled]="!bulk().deletable.length" (click)="dialog.set({ kind: 'bulk-delete', users: bulk().deletable })">Delete</button>
+    </div>
+  }
+
+  <!-- Table -->
+  <div class="table-card">
+    @if (error()) {
+      <div class="empty-state" role="alert">
+        <p class="h4">Something went wrong</p>
+        <p>{{ error() }}</p>
+        <button type="button" class="btn btn-secondary" style="margin-top: 16px" (click)="reload()">Try again</button>
+      </div>
+    } @else {
+      <div class="table-scroll" [class.is-loading]="loading()">
+        <table class="table" [attr.aria-busy]="loading()">
+          <caption class="sr-only">Users</caption>
+          <thead>
+            <tr>
+              <th class="col-check" scope="col">
+                <input type="checkbox" class="checkbox" aria-label="Select all users on this page" [checked]="allSelected()" [indeterminate]="someSelected()" [disabled]="!users().length" (change)="toggleAll()" />
+              </th>
+              <th scope="col">User</th>
+              <th scope="col">Role</th>
+              <th scope="col">Status</th>
+              <th scope="col">Courses</th>
+              <th scope="col">Joined</th>
+              <th scope="col">Last active</th>
+              <th scope="col" class="col-actions"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of users(); track user.id) {
+              <tr [class.selected]="isSelected(user.id)">
+                <td class="col-check">
+                  <input type="checkbox" class="checkbox" [attr.aria-label]="'Select ' + user.name" [checked]="isSelected(user.id)" (change)="toggle(user)" />
+                </td>
+                <td>
+                  <button type="button" class="cell-person person-btn" (click)="dialog.set({ kind: 'profile', user })">
+                    <app-avatar [name]="user.name" />
+                    <span>
+                      <span class="name">{{ user.name }}@if (session.isSelf(user.id)) { <span class="you">(you)</span>}</span>
+                      <span class="sub">{{ user.email }}</span>
+                    </span>
+                  </button>
+                </td>
+                <td><app-badge [tone]="roles[user.role].tone">{{ roles[user.role].label }}</app-badge></td>
+                <td><app-badge [tone]="statuses[user.status].tone" [dot]="true">{{ statuses[user.status].label }}</app-badge></td>
+                <td>{{ user.coursesCount ?? '—' }}</td>
+                <td>{{ formatDate(user.joinedAt) }}</td>
+                <td>{{ lastActive(user.lastActiveAt) }}</td>
+                <td class="col-actions">
+                  <div class="row-actions">
+                    @if (user.status === 'pending') {
+                      <button type="button" class="btn btn-primary btn-sm" [disabled]="isRowBusy(user.id)" [attr.aria-label]="'Approve ' + user.name" (click)="approve([user])">Approve</button>
+                      <button type="button" class="btn btn-secondary btn-sm" [disabled]="isRowBusy(user.id)" [attr.aria-label]="'Reject ' + user.name" (click)="dialog.set({ kind: 'reject', users: [user] })">Reject</button>
+                    }
+                    <app-menu [items]="menuFor(user)" [label]="'More actions for ' + user.name" />
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              @if (loading()) {
+                @for (i of [1, 2, 3, 4, 5]; track i) {
+                  <tr>
+                    <td colspan="8"><span class="skeleton" [style.width.%]="40 + i * 8"></span></td>
+                  </tr>
+                }
+              } @else {
+                <tr>
+                  <td colspan="8">
+                    <div class="empty-state">
+                      <p class="h4">No users found</p>
+                      <p>Try a different search or clear the filters.</p>
+                      @if (hasFilters()) {
+                        <button type="button" class="btn btn-secondary" style="margin-top: 16px" (click)="clearFilters()">Clear filters</button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <app-pagination [page]="filters().page" [limit]="pageSize" [total]="total()" (pageChange)="setParams({ page: $event })" />
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Dialogs -->
+@if (dialog(); as d) {
+  @if (d.kind === 'form') {
+    <app-user-form-modal [user]="d.user" (closed)="closeDialog()" (saved)="onUserSaved()" />
+  } @else if (d.kind === 'profile') {
+    <app-user-profile-drawer [userId]="d.user.id" (closed)="closeDialog()" (edit)="dialog.set({ kind: 'form', user: d.user })" />
+  } @else if (d.kind === 'delete') {
+    <app-delete-user-modal [user]="d.user" (closed)="closeDialog()" (deleted)="onUserDeleted()" (deactivateInstead)="dialog.set({ kind: 'deactivate', users: [d.user] })" />
+  } @else if (d.kind === 'reject') {
+    <app-confirm-dialog
+      [title]="'Reject ' + names(d.users) + '?'"
+      message="Rejected accounts can't sign in and are permanently deleted after 30 days. Applicants are notified by email."
+      confirmLabel="Reject"
+      busyLabel="Rejecting…"
+      tone="danger"
+      icon="user-x"
+      reasonLabel="Reason shared with the applicant"
+      [busy]="dialogBusy()"
+      (confirm)="confirmReject(d.users, $event)"
+      (cancel)="closeDialog()"
+    />
+  } @else if (d.kind === 'deactivate') {
+    <app-confirm-dialog
+      [title]="'Deactivate ' + names(d.users) + '?'"
+      message="They will be signed out and won't be able to sign in. Their data, enrollments and grades are kept, and you can reactivate them at any time."
+      confirmLabel="Deactivate"
+      busyLabel="Deactivating…"
+      tone="warning"
+      icon="user-x"
+      [busy]="dialogBusy()"
+      (confirm)="confirmDeactivate(d.users)"
+      (cancel)="closeDialog()"
+    />
+  } @else if (d.kind === 'reactivate') {
+    <app-confirm-dialog
+      [title]="'Reactivate ' + d.user.name + '?'"
+      message="They will be able to sign in again and regain access to their courses."
+      confirmLabel="Reactivate"
+      busyLabel="Reactivating…"
+      icon="user-check"
+      [busy]="dialogBusy()"
+      (confirm)="confirmReactivate(d.user)"
+      (cancel)="closeDialog()"
+    />
+  } @else if (d.kind === 'reset') {
+    <app-confirm-dialog
+      title="Send password reset email?"
+      [message]="'A link to set a new password will be sent to ' + d.user.email + '. Their current password keeps working until they change it.'"
+      confirmLabel="Send email"
+      busyLabel="Sending…"
+      icon="mail"
+      [busy]="dialogBusy()"
+      (confirm)="confirmReset(d.user)"
+      (cancel)="closeDialog()"
+    />
+  } @else if (d.kind === 'bulk-delete') {
+    <app-confirm-dialog
+      [title]="'Delete ' + names(d.users) + ' permanently?'"
+      message="This permanently deletes the accounts, enrollments, submissions and grades. This action cannot be undone. To only block access, deactivate them instead."
+      confirmLabel="Delete permanently"
+      busyLabel="Deleting…"
+      tone="danger"
+      icon="trash"
+      [busy]="dialogBusy()"
+      (confirm)="confirmBulkDelete(d.users)"
+      (cancel)="closeDialog()"
+    />
+  }
+}
