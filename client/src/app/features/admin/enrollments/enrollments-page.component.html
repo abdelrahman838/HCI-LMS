@@ -1,0 +1,253 @@
+<div class="page" [class.with-bar]="selected().size">
+  @if (coursesError()) {
+    <div class="alert alert-danger" role="alert"><app-icon name="alert-triangle" [size]="18" /><div>{{ coursesError() }}</div></div>
+  }
+
+  <!-- Student focus (from User management → Manage enrollments) -->
+  @if (focusStudent(); as s) {
+    <section class="card focus" aria-label="Student enrollments">
+      <div class="cell-person">
+        <app-avatar [name]="s.name" />
+        <div>
+          <p class="name">Managing {{ s.name }}</p>
+          <p class="sub">{{ s.email }} · enrolled in {{ plural(s.enrollments.length, 'course') }}</p>
+        </div>
+      </div>
+      <div class="focus-courses">
+        @for (e of s.enrollments; track e.courseId) {
+          <span class="chip">
+            {{ e.code }}
+            <button type="button" [attr.aria-label]="'Remove ' + s.name + ' from ' + e.code" (click)="removeFocusFrom(e.courseId)">
+              <app-icon name="x" [size]="14" />
+            </button>
+          </span>
+        } @empty {
+          <span class="text-tertiary">No courses yet.</span>
+        }
+      </div>
+      <div class="focus-actions">
+        @if (course(); as c) {
+          <button
+            type="button"
+            class="btn btn-primary btn-sm"
+            [disabled]="focusEnrolledHere() || focusBusy() || archived() || !seatsLeft()"
+            (click)="enrollFocusStudent()"
+          >
+            {{ focusEnrolledHere() ? 'Already in ' + c.code : 'Enroll in ' + c.code }}
+          </button>
+        }
+        <button type="button" class="btn btn-ghost btn-sm" (click)="clearFocus()">Done</button>
+      </div>
+    </section>
+  }
+
+  <!-- Course picker -->
+  <section class="card course-bar" aria-label="Selected course">
+    <div class="field course-select">
+      <label class="field-label" for="course-picker">Course</label>
+      <select id="course-picker" class="select" [value]="courseId()" (change)="selectCourse($any($event.target).value)">
+        @for (c of courses(); track c.id) {
+          <option [value]="c.id" [selected]="c.id === courseId()">{{ c.code }} · {{ c.title }}{{ c.status === 'archived' ? ' (archived)' : '' }}</option>
+        }
+      </select>
+    </div>
+
+    @if (course(); as c) {
+      <div class="meta">
+        <p class="text-s text-tertiary">Instructor</p>
+        @if (c.instructor) {
+          <div class="cell-person"><app-avatar [name]="c.instructor.name" [size]="28" /><span>{{ c.instructor.name }}</span></div>
+        } @else {
+          <app-badge tone="danger" [dot]="true">Not assigned</app-badge>
+        }
+      </div>
+      <div class="meta capacity">
+        <div class="cap-label text-s">
+          <span class="text-tertiary">Capacity</span>
+          <span class="text-strong">{{ c.enrolledCount }} / {{ c.capacity }} · {{ plural(seatsLeft(), 'seat') }} left</span>
+        </div>
+        <div class="track" role="progressbar" aria-label="Seats used" [attr.aria-valuenow]="c.enrolledCount" aria-valuemin="0" [attr.aria-valuemax]="c.capacity">
+          <div class="fill" [style.width.%]="fillPct()" [class.full]="fillPct() >= 95"></div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-secondary" [disabled]="archived()" (click)="importOpen.set(true)">
+        <app-icon name="upload" [size]="18" /> Import CSV
+      </button>
+    }
+  </section>
+
+  @if (archived()) {
+    <div class="alert alert-warning" role="status">
+      <app-icon name="archive" [size]="18" />
+      <div><strong>This course is archived</strong>Archived courses can't receive new enrollments. <a routerLink="/admin/courses" [queryParams]="{ status: 'archived' }">Restore it</a> to enroll students.</div>
+    </div>
+  }
+
+  <div class="columns">
+    <!-- Available -->
+    <section class="card col" aria-labelledby="available-title">
+      <div class="col-head">
+        <h2 class="h3" id="available-title">Available students</h2>
+        <p class="text-s text-secondary">Approved students not in this course · {{ availableTotal().toLocaleString() }}</p>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-input grow">
+          <app-icon name="search" [size]="18" />
+          <label class="sr-only" for="avail-search">Search available students</label>
+          <input id="avail-search" class="input input-sm" type="search" placeholder="Search name, email or ID" (input)="onAvailableSearch($any($event.target).value)" />
+        </div>
+        <label class="sr-only" for="year-filter">Year</label>
+        <select id="year-filter" class="select select-sm small" (change)="setAvailable({ year: +$any($event.target).value || null, page: 1 })">
+          <option value="">Year: All</option>
+          @for (y of [1, 2, 3, 4]; track y) {
+            <option [value]="y">Year {{ y }}</option>
+          }
+        </select>
+        <label class="sr-only" for="program-filter">Program</label>
+        <select id="program-filter" class="select select-sm small" (change)="setAvailable({ program: $any($event.target).value, page: 1 })">
+          <option value="">Program: All</option>
+          @for (p of programs; track p) {
+            <option [value]="p">{{ p }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="select-all">
+        <label>
+          <input type="checkbox" class="checkbox" [checked]="allOnPageSelected()" [indeterminate]="someOnPageSelected()" [disabled]="!available().length || archived()" (change)="togglePage()" />
+          Select all on this page
+        </label>
+        @if (selected().size) {
+          <button type="button" class="btn btn-ghost btn-sm" (click)="clearSelection()">{{ selected().size }} selected · Clear</button>
+        }
+      </div>
+
+      <ul class="people" [class.is-loading]="availableLoading()" role="list">
+        @for (u of available(); track u.id) {
+          <li>
+            <label class="person" [class.selected]="isSelected(u.id)">
+              <input type="checkbox" class="checkbox" [checked]="isSelected(u.id)" [disabled]="archived()" (change)="toggle(u)" />
+              <app-avatar [name]="u.name" />
+              <span class="grow">
+                <span class="name">{{ u.name }}</span>
+                <span class="sub">{{ u.email }}</span>
+              </span>
+              @if (u.year) {
+                <app-badge tone="neutral">Year {{ u.year }}</app-badge>
+              }
+            </label>
+          </li>
+        } @empty {
+          @if (availableLoading()) {
+            @for (i of [1, 2, 3, 4]; track i) {
+              <li class="person"><span class="skeleton" style="width: 70%"></span></li>
+            }
+          } @else {
+            <li class="empty-state">{{ availableError() ?? 'No matching students.' }}</li>
+          }
+        }
+      </ul>
+
+      @if (availableTotal() > availablePageSize) {
+        <div class="col-foot">
+          <app-pagination [page]="availableFilters().page" [limit]="availablePageSize" [total]="availableTotal()" (pageChange)="setAvailable({ page: $event })" />
+        </div>
+      }
+    </section>
+
+    <!-- Move -->
+    <div class="mover">
+      <button type="button" class="btn btn-primary move-btn" [disabled]="!canEnroll()" (click)="enrollSelected()" [attr.aria-label]="'Enroll ' + selected().size + ' selected students'" title="Enroll selected">
+        <app-icon name="arrow-right" />
+      </button>
+    </div>
+
+    <!-- Enrolled -->
+    <section class="card col" aria-labelledby="enrolled-title">
+      <div class="col-head row">
+        <div>
+          <h2 class="h3" id="enrolled-title">Enrolled students</h2>
+          <p class="text-s text-secondary">{{ plural(course()?.enrolledCount ?? 0, 'student') }}</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" [disabled]="!enrolledTotal() || exporting()" (click)="exportEnrolled()">
+          <app-icon name="download" [size]="16" /> Export
+        </button>
+      </div>
+
+      <div class="search-input">
+        <app-icon name="search" [size]="18" />
+        <label class="sr-only" for="enrolled-search">Search enrolled students</label>
+        <input id="enrolled-search" class="input input-sm" type="search" placeholder="Search enrolled students" (input)="onEnrolledSearch($any($event.target).value)" />
+      </div>
+
+      <ul class="people" role="list">
+        @for (e of enrolled(); track e.studentId) {
+          <li class="person static">
+            <app-avatar [name]="e.name" />
+            <span class="grow">
+              <span class="name">{{ e.name }}</span>
+              <span class="sub">{{ e.email }}</span>
+            </span>
+            <span class="text-s text-tertiary nowrap">Enrolled {{ formatShortDate(e.enrolledAt) }}</span>
+            <button type="button" class="icon-btn" [attr.aria-label]="'Remove ' + e.name + ' from the course'" title="Remove from course" (click)="removing.set(e)">
+              <app-icon name="x" [size]="18" />
+            </button>
+          </li>
+        } @empty {
+          @if (enrolledLoading()) {
+            @for (i of [1, 2, 3]; track i) {
+              <li class="person"><span class="skeleton" style="width: 60%"></span></li>
+            }
+          } @else {
+            <li class="empty-state">{{ enrolledQuery() ? 'No enrolled students match your search.' : 'No students enrolled yet.' }}</li>
+          }
+        }
+      </ul>
+
+      <div class="col-foot text-s text-tertiary">
+        <span>Showing {{ enrolled().length }} of {{ enrolledTotal() }}</span>
+        @if (hasMoreEnrolled()) {
+          <button type="button" class="btn btn-secondary btn-sm" [disabled]="enrolledLoading()" (click)="loadMoreEnrolled()">
+            {{ enrolledLoading() ? 'Loading…' : 'Load more' }}
+          </button>
+        }
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Sticky action bar -->
+@if (selected().size && course(); as c) {
+  <div class="action-bar" role="region" aria-label="Enrollment summary">
+    @if (overCapacity()) {
+      <app-icon name="alert-triangle" class="warn" />
+      <p class="grow">Only {{ plural(seatsLeft(), 'seat') }} left in {{ c.code }} — deselect {{ selected().size - seatsLeft() }} to continue.</p>
+    } @else {
+      <app-icon name="info" />
+      <p class="grow">{{ plural(selected().size, 'student') }} will be enrolled in {{ c.code }} and notified by email.</p>
+    }
+    <button type="button" class="btn btn-ghost bar-clear" (click)="clearSelection()">Clear</button>
+    <button type="button" class="btn btn-primary" [disabled]="!canEnroll()" (click)="enrollSelected()">
+      {{ enrolling() ? 'Enrolling…' : 'Enroll ' + plural(selected().size, 'student') }}
+    </button>
+  </div>
+}
+
+@if (removing(); as r) {
+  <app-confirm-dialog
+    [title]="'Remove ' + r.name + ' from ' + (course()?.code ?? 'this course') + '?'"
+    message="They lose access to the course materials right away. Their progress is kept if they are enrolled again later."
+    confirmLabel="Remove"
+    busyLabel="Removing…"
+    tone="danger"
+    icon="user-x"
+    [busy]="removeBusy()"
+    (confirm)="confirmRemove()"
+    (cancel)="removing.set(null)"
+  />
+}
+
+@if (importOpen() && course()) {
+  <app-import-csv-modal [course]="course()!" (closed)="importOpen.set(false)" (enrolled)="afterEnroll($event)" />
+}

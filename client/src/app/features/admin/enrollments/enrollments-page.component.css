@@ -1,0 +1,83 @@
+.page.with-bar { padding-bottom: 88px; }
+.grow { flex: 1; min-width: 0; }
+.nowrap { white-space: nowrap; }
+
+/* Student focus */
+.focus { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; border-color: var(--brand-primary); background: var(--brand-primary-subtle); }
+.focus-courses { flex: 1; display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 4px 0 10px; border-radius: var(--radius-pill); background: var(--bg-surface); border: 1px solid var(--border-default); font-size: 13px; font-weight: 500; }
+.chip button { display: inline-grid; place-items: center; width: 20px; height: 20px; border: 0; border-radius: 50%; background: none; color: var(--text-tertiary); cursor: pointer; }
+.chip button:hover { background: var(--status-danger-subtle); color: var(--status-danger); }
+.focus-actions { display: flex; gap: 8px; }
+
+/* Course bar */
+.course-bar { display: flex; align-items: flex-end; gap: 32px; flex-wrap: wrap; }
+.course-select { flex: 1 1 320px; max-width: 440px; }
+.meta { display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px; }
+.capacity { flex: 0 1 260px; min-width: 200px; }
+.cap-label { display: flex; justify-content: space-between; gap: 12px; }
+.track { height: 8px; border-radius: 4px; background: var(--border-default); overflow: hidden; }
+.fill { height: 100%; border-radius: 4px; background: var(--status-warning); transition: width 0.3s; }
+.fill.full { background: var(--status-danger); }
+.course-bar > .btn { margin-left: auto; }
+
+/* Columns */
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 24px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 16px; }
+.col-head.row { display: flex; justify-content: space-between; align-items: flex-start; }
+.col-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary); }
+.small { width: auto; max-width: 150px; }
+
+.mover { align-self: center; display: flex; flex-direction: column; gap: 12px; }
+.move-btn { width: 44px; height: 44px; padding: 0; }
+
+.select-all { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--bg-subtle); }
+.select-all label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+
+.people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.people.is-loading { opacity: 0.6; }
+.person { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-md); cursor: pointer; }
+.person.static { cursor: default; }
+.person:hover { background: var(--bg-subtle); }
+.person.selected { background: var(--brand-primary-subtle); }
+.person .grow { display: flex; flex-direction: column; }
+.person .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person .sub { font-size: 12px; line-height: 16px; color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Sticky action bar */
+.action-bar {
+  position: fixed;
+  left: calc(260px + 32px);
+  right: 32px;
+  bottom: 24px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 12px 12px 20px;
+  border-radius: 16px;
+  background: var(--bg-inverse);
+  color: var(--text-inverse);
+  box-shadow: var(--elevation-3);
+  animation: up 0.2s ease-out;
+}
+.action-bar .warn { color: var(--status-warning); }
+.bar-clear { color: #a5b4fc; }
+.bar-clear:not(:disabled):hover { background: rgba(255, 255, 255, 0.08); }
+
+@keyframes up { from { opacity: 0; transform: translateY(12px); } }
+
+@media (max-width: 1180px) {
+  .columns { grid-template-columns: 1fr; }
+  .mover { display: none; }
+}
+
+@media (max-width: 1024px) {
+  .action-bar { left: 16px; right: 16px; bottom: 16px; }
+}
+
+@media (max-width: 640px) {
+  .action-bar { flex-wrap: wrap; }
+  .action-bar .btn-primary { flex: 1; }
+  .course-bar > .btn { margin-left: 0; width: 100%; }
+}

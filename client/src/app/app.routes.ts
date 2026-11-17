@@ -37,6 +37,12 @@ export const routes: Routes = [
           },
         ],
       },
+      {
+        path: 'enrollments',
+        title: 'Enrollments · Edura',
+        data: { title: 'Enrollments', crumb: 'Enrollments' },
+        loadComponent: () => import('./features/admin/enrollments/enrollments-page.component').then((m) => m.EnrollmentsPageComponent),
+      },
     ],
   },
   { path: '**', redirectTo: '' }
