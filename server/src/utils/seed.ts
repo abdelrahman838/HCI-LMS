@@ -31,6 +31,20 @@ const IDS = {
     q1: '51000000-0000-0000-0000-000000000001',
     q2: '51000000-0000-0000-0000-000000000002',
     attemptMariam: '52000000-0000-0000-0000-000000000001',
+    q3: '51000000-0000-0000-0000-000000000003',
+    q4: '51000000-0000-0000-0000-000000000004',
+
+    // Modules & extra materials
+    mod1: '60000000-0000-0000-0000-000000000001',
+    mod2: '60000000-0000-0000-0000-000000000002',
+    modDes1: '60000000-0000-0000-0000-000000000003',
+    lessonVideo: '30000000-0000-0000-0000-000000000004',
+    lessonReading: '30000000-0000-0000-0000-000000000005',
+    lessonLink: '30000000-0000-0000-0000-000000000006',
+    lessonDes1: '30000000-0000-0000-0000-000000000007',
+
+    // Draft course
+    cs310: '20000000-0000-0000-0000-000000000004',
 };
 
 async function seed() {
@@ -157,8 +171,141 @@ async function seed() {
             ]
         );
 
+        // 8. Modules + extra material types (video / reading / link) for the course builder & player
+        await client.query(
+            `INSERT INTO modules (id, course_id, title, order_index)
+       VALUES
+         ($1, $4, 'Module 1 · Foundations', 1),
+         ($2, $4, 'Module 2 · Linear structures', 2),
+         ($3, $5, 'Module 1 · Research & wireframes', 1)
+       ON CONFLICT (id) DO NOTHING`,
+            [IDS.mod1, IDS.mod2, IDS.modDes1, IDS.cs201, IDS.des105]
+        );
+
+        await client.query(
+            `UPDATE lessons SET module_id = $1, type = 'file' WHERE id = $2;`,
+            [IDS.mod1, IDS.lesson1]
+        );
+        await client.query(
+            `UPDATE lessons SET module_id = $1, type = 'file' WHERE id = ANY($2::uuid[])`,
+            [IDS.mod2, [IDS.lesson2, IDS.lesson3]]
+        );
+        // Remove the auto-created "Module 1" placeholder if the migration made one before seeding
+        await client.query(
+            `DELETE FROM modules m
+       WHERE m.course_id = $1 AND m.id <> ALL($2::uuid[])
+         AND NOT EXISTS (SELECT 1 FROM lessons l WHERE l.module_id = m.id)`,
+            [IDS.cs201, [IDS.mod1, IDS.mod2]]
+        );
+
+        await client.query(
+            `INSERT INTO lessons (id, course_id, module_id, type, title, content, material_url, duration_minutes, order_index, is_published)
+       VALUES
+         ($1, $5, $6, 'video', 'Welcome & course overview', NULL, 'https://www.youtube.com/watch?v=8hly31xKli0', 12, 0, TRUE),
+         ($2, $5, $7, 'reading', 'Reading: When to use which structure', '<p>Arrays give O(1) random access; linked lists give O(1) insertion at the head…</p>', NULL, 15, 4, TRUE),
+         ($3, $5, $7, 'link', 'Visualgo — linked list visualiser', NULL, 'https://visualgo.net/en/list', 10, 5, FALSE),
+         ($4, $8, $9, 'video', 'What is UX?', NULL, 'https://www.youtube.com/watch?v=SRec90j6lTY', 18, 1, TRUE)
+       ON CONFLICT (id) DO NOTHING`,
+            [IDS.lessonVideo, IDS.lessonReading, IDS.lessonLink, IDS.lessonDes1, IDS.cs201, IDS.mod1, IDS.mod2, IDS.des105, IDS.modDes1]
+        );
+
+        // Attach assessments to modules; give the assignment a rubric
+        await client.query(
+            `UPDATE assignments
+       SET module_id = $2, available_from = NOW() - INTERVAL '7 days', max_attempts = 2,
+           rubric = $3::jsonb, weight = 1
+       WHERE id = $1`,
+            [
+                IDS.assignment1,
+                IDS.mod2,
+                JSON.stringify([
+                    { id: 'c1', criterion: 'Correctness', points: 8 },
+                    { id: 'c2', criterion: 'Code quality', points: 5 },
+                    { id: 'c3', criterion: 'Tests', points: 4 },
+                ]),
+            ]
+        );
+        await client.query(
+            `UPDATE assignment_submissions SET rubric_scores = $2::jsonb, is_released = TRUE WHERE id = $1`,
+            [
+                IDS.subMariam,
+                JSON.stringify([
+                    { criterionId: 'c1', points: 7 },
+                    { criterionId: 'c2', points: 4 },
+                    { criterionId: 'c3', points: 3 },
+                ]),
+            ]
+        );
+        await client.query(
+            `UPDATE quizzes SET module_id = $2, available_from = NOW() - INTERVAL '1 day', max_attempts = 2,
+              description = 'Covers arrays, linked lists, stacks and queues.'
+       WHERE id = $1`,
+            [IDS.quiz1, IDS.mod2]
+        );
+        await client.query(
+            `UPDATE quiz_attempts SET status = 'graded', attempt_number = 1,
+              started_at = NOW() - INTERVAL '2 days 15 minutes', submitted_at = NOW() - INTERVAL '2 days',
+              graded_at = NOW() - INTERVAL '2 days', is_released = TRUE
+       WHERE id = $1`,
+            [IDS.attemptMariam]
+        );
+        await client.query(
+            `INSERT INTO quiz_questions (id, quiz_id, type, question_text, options, correct_option_index, points, order_index)
+       VALUES
+         ($1, $3, 'true_false', 'A queue removes elements in FIFO order.', '["True", "False"]'::jsonb, 0, 2, 3),
+         ($2, $3, 'short_answer', 'Explain one advantage of a doubly linked list over a singly linked list.', '[]'::jsonb, NULL, 3, 4)
+       ON CONFLICT (id) DO NOTHING`,
+            [IDS.q3, IDS.q4, IDS.quiz1]
+        );
+        await client.query(
+            `UPDATE quizzes SET max_score = (SELECT SUM(points) FROM quiz_questions WHERE quiz_id = $1) WHERE id = $1`,
+            [IDS.quiz1]
+        );
+
+        // Draft course owned by the instructor (course builder demo)
+        await client.query(
+            `INSERT INTO courses (id, code, title, description, category, instructor_id, capacity, status, created_by)
+       VALUES ($1, 'CS310', 'Operating Systems', NULL, 'Computer Science', $2, 30, 'draft', $2)
+       ON CONFLICT (id) DO NOTHING`,
+            [IDS.cs310, IDS.sara]
+        );
+
+        // Material activity, learning activity & notifications
+        await client.query(
+            `INSERT INTO material_activity (student_id, lesson_id, position_seconds, opened_at)
+       VALUES ($1, $2, 0, NOW() - INTERVAL '1 day'), ($1, $3, 0, NOW() - INTERVAL '3 hours')
+       ON CONFLICT (student_id, lesson_id) DO NOTHING`,
+            [IDS.mariam, IDS.lesson1, IDS.lesson2]
+        );
+        await client.query(
+            `INSERT INTO activity_events (user_id, course_id, type, minutes, created_at)
+       SELECT $1, $2, 'material_completed', 30 + (g * 7) % 50, NOW() - (g || ' days')::INTERVAL
+       FROM generate_series(0, 60, 3) g
+       WHERE NOT EXISTS (SELECT 1 FROM activity_events WHERE user_id = $1)`,
+            [IDS.mariam, IDS.cs201]
+        );
+        await client.query(
+            `INSERT INTO activity_events (user_id, course_id, type, minutes, created_at)
+       SELECT $1, $2, 'material_opened', 20, NOW() - INTERVAL '12 days'
+       WHERE NOT EXISTS (SELECT 1 FROM activity_events WHERE user_id = $1)`,
+            [IDS.karim, IDS.cs201]
+        );
+        await client.query(
+            `INSERT INTO notifications (user_id, type, title, body, link)
+       SELECT $1, 'grade_released', 'Assignment 2 graded', 'You scored 14/17 on Assignment 2: Linked lists.', '/student/assessments/' || $2
+       WHERE NOT EXISTS (SELECT 1 FROM notifications WHERE user_id = $1)`,
+            [IDS.mariam, IDS.assignment1]
+        );
+        await client.query(
+            `INSERT INTO audit_log (actor_id, actor_name, action, target_type, target_id, target_label)
+       SELECT $1, 'System Admin', 'enrollment.created', 'course', $2, 'CS201'
+       WHERE NOT EXISTS (SELECT 1 FROM audit_log)`,
+            [IDS.admin, IDS.cs201]
+        );
+
         await client.query('COMMIT');
         console.log('Seed data inserted successfully.');
+        console.log('All seeded accounts use the password: Edura123');
     } catch (err) {
         await client.query('ROLLBACK');
         console.error('Seeding failed:', err);

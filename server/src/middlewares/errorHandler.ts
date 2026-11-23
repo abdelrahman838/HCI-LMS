@@ -13,7 +13,30 @@ export function errorHandler(
   _next: NextFunction
 ): void {
   if (err instanceof DomainError) {
-    res.status(err.statusCode).json({ code: err.code, message: err.message });
+    const details = (err as DomainError & { details?: unknown }).details;
+    res.status(err.statusCode).json({ code: err.code, message: err.message, ...(details ? { details } : {}) });
+    return;
+  }
+
+  // Upload errors (multer)
+  if (err.name === 'MulterError') {
+    const tooBig = err.code === 'LIMIT_FILE_SIZE';
+    res.status(400).json({
+      code: tooBig ? 'FILE_TOO_LARGE' : 'UPLOAD_ERROR',
+      message: tooBig ? 'File is larger than 25 MB' : err.message,
+    });
+    return;
+  }
+
+  // Malformed JSON body
+  if ((err as { type?: string }).type === 'entity.parse.failed') {
+    res.status(400).json({ code: 'INVALID_JSON', message: 'Request body is not valid JSON' });
+    return;
+  }
+
+  // Static /uploads file not found
+  if ((err as { status?: number }).status === 404) {
+    res.status(404).json({ code: 'NOT_FOUND', message: 'File not found' });
     return;
   }
 
