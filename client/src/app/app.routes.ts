@@ -1,9 +1,8 @@
 import { Routes } from '@angular/router';
 import { adminGuard, guestGuard } from './core/guards/auth.guards';
-import { HomeComponent } from './features/home/home.component';
 
 export const routes: Routes = [
-  { path: '', component: HomeComponent },
+  { path: '', pathMatch: 'full', redirectTo: 'login' },
   {
     path: 'login',
     title: 'Log in · Edura',
@@ -53,5 +52,5 @@ export const routes: Routes = [
       },
     ],
   },
-  { path: '**', redirectTo: '' }
+  { path: '**', redirectTo: 'login' }
 ];

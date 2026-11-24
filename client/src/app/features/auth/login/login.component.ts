@@ -68,7 +68,14 @@ export class LoginComponent {
         }
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
         const toAdmin = !!returnUrl && user.role === 'admin' && /^\/admin(?:[/?]|$)/.test(returnUrl);
-        this.router.navigateByUrl(toAdmin ? returnUrl : redirectTo);
+        this.router.navigateByUrl(toAdmin ? returnUrl : redirectTo).then(() => {
+          // Roles without pages yet end up back here.
+          if (this.router.url.startsWith('/login')) {
+            this.form.controls.password.reset();
+            this.submitted.set(false);
+            this.notice.set(`You're logged in, but the ${user.role} dashboard isn't available yet.`);
+          }
+        });
       },
       error: (err) => {
         this.unlock();
