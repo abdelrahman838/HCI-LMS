@@ -3,8 +3,7 @@ import { environment } from '../../../environments/environment';
 const base = `${environment.apiUrl}/admin`;
 
 /**
- * Every admin endpoint in one place. When the backend is ready, adjust the paths
- * here (if they differ from the spec) and set `useMockApi: false` in the environment.
+ * Every admin endpoint in one place.
  */
 export const ADMIN_ENDPOINTS = {
   // AD1 · Dashboard
@@ -25,5 +24,5 @@ export const ADMIN_ENDPOINTS = {
   // AD6 · Enrollments
   enrollments: (courseId: string) => `${base}/courses/${courseId}/enrollments`,
   enrollment: (courseId: string, studentId: string) => `${base}/courses/${courseId}/enrollments/${studentId}`,
-  importPreview: (courseId: string) => `${base}/courses/${courseId}/enrollments/import-preview`,
+  importPreview: (courseId: string) => `${base}/courses/${courseId}/enrollments/import`,
 } as const;

@@ -1,8 +1,25 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { AdminApi } from './admin-api';
 import { ADMIN_ENDPOINTS as API } from './admin-endpoints';
+import {
+  ApiCourse,
+  ApiCourseList,
+  ApiDashboard,
+  ApiEnrolledStudent,
+  ApiImportPreview,
+  ApiUser,
+  ApiUserDetail,
+  ApiUserList,
+  toCourse,
+  toDashboard,
+  toEnrollment,
+  toImportPreview,
+  toUser,
+  toUserDetail,
+} from './admin-mappers';
 import {
   AdminUser,
   Course,
@@ -23,6 +40,9 @@ import {
   UserStatus,
 } from '../models/admin.models';
 
+/** The server never returns more rows than this in one page. */
+const MAX_PAGE = 100;
+
 /** Builds query params, skipping empty values. */
 function toParams(query: object): HttpParams {
   let params = new HttpParams();
@@ -33,106 +53,139 @@ function toParams(query: object): HttpParams {
   return params;
 }
 
-/** Sends JSON normally, or multipart/form-data when a cover image file is attached. */
-function coursePayloadBody(payload: CoursePayload): FormData | Omit<CoursePayload, 'coverImage'> {
-  const { coverImage, ...rest } = payload;
-  if (!coverImage) return rest;
-  const form = new FormData();
-  for (const [key, value] of Object.entries(rest)) {
-    if (value !== null && value !== undefined) form.append(key, String(value));
-  }
-  form.append('coverImage', coverImage);
-  return form;
-}
-
 @Injectable()
 export class HttpAdminApi extends AdminApi {
   private http = inject(HttpClient);
 
   // AD1
   getDashboard(): Observable<DashboardData> {
-    return this.http.get<DashboardData>(API.dashboard());
+    return this.http.get<ApiDashboard>(API.dashboard()).pipe(map(toDashboard));
   }
 
   // AD2
   listUsers(query: UserQuery): Observable<UserListResponse> {
-    return this.http.get<UserListResponse>(API.users(), { params: toParams(query) });
+    return this.list<ApiUserList>(API.users(), query).pipe(map((res) => ({ ...res, items: res.items.map(toUser) })));
   }
 
   getUser(id: string): Observable<UserDetail> {
-    return this.http.get<UserDetail>(API.user(id));
+    return this.http.get<ApiUserDetail>(API.user(id)).pipe(map(toUserDetail));
   }
 
-  createUser(payload: CreateUserPayload): Observable<AdminUser> {
-    return this.http.post<AdminUser>(API.users(), payload);
+  createUser({ name, email, role }: CreateUserPayload): Observable<AdminUser> {
+    return this.http.post<ApiUser>(API.users(), { fullName: name, email, role }).pipe(map(toUser));
   }
 
-  updateUser(id: string, payload: UpdateUserPayload): Observable<AdminUser> {
-    return this.http.patch<AdminUser>(API.user(id), payload);
+  updateUser(id: string, { name, ...rest }: UpdateUserPayload): Observable<AdminUser> {
+    const body = name === undefined ? rest : { ...rest, fullName: name };
+    return this.http.patch<{ user: ApiUser }>(API.user(id), body).pipe(map((res) => toUser(res.user)));
   }
 
   setUserStatus(id: string, status: UserStatus, reason?: string): Observable<AdminUser> {
-    return this.http.patch<AdminUser>(API.user(id), reason ? { status, reason } : { status });
+    const body = reason ? { status, rejectionReason: reason } : { status };
+    return this.http.patch<{ user: ApiUser }>(API.user(id), body).pipe(map((res) => toUser(res.user)));
   }
 
   resetPassword(id: string): Observable<void> {
-    return this.http.post<void>(API.resetPassword(id), {});
+    return this.http.post(API.resetPassword(id), {}).pipe(map(() => undefined));
   }
 
   // AD3
-  deleteUser(id: string): Observable<void> {
-    return this.http.delete<void>(API.user(id));
+  deleteUser(id: string, confirmEmail: string): Observable<void> {
+    return this.http.delete(API.user(id), { body: { confirmEmail } }).pipe(map(() => undefined));
   }
 
   // AD4 / AD5
   listCourses(query: CourseQuery): Observable<CourseListResponse> {
-    return this.http.get<CourseListResponse>(API.courses(), { params: toParams(query) });
+    return this.list<ApiCourseList>(API.courses(), query).pipe(map((res) => ({ ...res, items: res.items.map(toCourse) })));
   }
 
   getCourse(id: string): Observable<Course> {
-    return this.http.get<Course>(API.course(id));
+    return this.http.get<ApiCourse>(API.course(id)).pipe(map(toCourse));
   }
 
   createCourse(payload: CoursePayload): Observable<Course> {
-    return this.http.post<Course>(API.courses(), coursePayloadBody(payload));
+    return this.courseBody(payload).pipe(
+      switchMap((body) => this.http.post<ApiCourse>(API.courses(), body)),
+      map(toCourse),
+    );
   }
 
   updateCourse(id: string, payload: CoursePayload): Observable<Course> {
-    return this.http.put<Course>(API.course(id), coursePayloadBody(payload));
+    return this.courseBody(payload).pipe(
+      switchMap((body) => this.http.put<{ course: ApiCourse }>(API.course(id), body)),
+      map((res) => toCourse(res.course)),
+    );
   }
 
   archiveCourse(id: string): Observable<Course> {
-    return this.http.post<Course>(API.archiveCourse(id), {});
+    return this.http.post<{ course: ApiCourse }>(API.archiveCourse(id), {}).pipe(map((res) => toCourse(res.course)));
   }
 
-  restoreCourse(id: string): Observable<Course> {
-    return this.http.post<Course>(API.restoreCourse(id), {});
+  restoreCourse(id: string, publish: boolean): Observable<Course> {
+    return this.http
+      .post<{ course: ApiCourse }>(API.restoreCourse(id), { status: publish ? 'published' : 'draft' })
+      .pipe(map((res) => toCourse(res.course)));
   }
 
   duplicateCourse(id: string): Observable<Course> {
-    return this.http.post<Course>(API.duplicateCourse(id), {});
+    return this.http.post<ApiCourse>(API.duplicateCourse(id), {}).pipe(map(toCourse));
   }
 
   deleteCourse(id: string): Observable<void> {
-    return this.http.delete<void>(API.course(id));
+    return this.http.delete(API.course(id)).pipe(map(() => undefined));
   }
 
   // AD6
   listEnrollments(courseId: string, query: EnrollmentQuery): Observable<Paginated<Enrollment>> {
-    return this.http.get<Paginated<Enrollment>>(API.enrollments(courseId), { params: toParams(query) });
+    // The server returns every enrolled student at once, so pages are cut here.
+    const { q, page = 1, limit = MAX_PAGE } = query;
+    return this.http.get<{ students: ApiEnrolledStudent[] }>(API.enrollments(courseId), { params: toParams({ q }) }).pipe(
+      map(({ students }) => {
+        const rows = students.map(toEnrollment).sort((a, b) => b.enrolledAt.localeCompare(a.enrolledAt));
+        return { items: rows.slice((page - 1) * limit, page * limit), total: rows.length, page, limit };
+      }),
+    );
   }
 
   enrollStudents(courseId: string, studentIds: string[]): Observable<EnrollResult> {
-    return this.http.post<EnrollResult>(API.enrollments(courseId), { studentIds });
+    return this.http
+      .post<{ enrolledCount: number }>(API.enrollments(courseId), { studentIds })
+      .pipe(switchMap((res) => this.getCourse(courseId).pipe(map((course) => ({ enrolled: res.enrolledCount, course })))));
   }
 
   removeEnrollment(courseId: string, studentId: string): Observable<void> {
-    return this.http.delete<void>(API.enrollment(courseId, studentId));
+    return this.http.delete(API.enrollment(courseId, studentId)).pipe(map(() => undefined));
   }
 
   previewImport(courseId: string, identifiers: string[]): Observable<ImportPreview> {
+    const csv = ['email', ...new Set(identifiers)].join('\n');
+    return this.http.post<ApiImportPreview>(API.importPreview(courseId), { csv }).pipe(map(toImportPreview));
+  }
+
+  /** Fetches one page, or several in parallel when more rows than the server's page size are requested. */
+  private list<T extends Paginated<unknown>>(url: string, query: { page?: number; limit?: number }): Observable<T> {
+    const { limit = 10 } = query;
+    const get = (page: number, size: number) => this.http.get<T>(url, { params: toParams({ ...query, page, limit: size }) });
+    if (limit <= MAX_PAGE) return get(query.page ?? 1, limit);
+    return get(1, MAX_PAGE).pipe(
+      switchMap((first) => {
+        const pages = Math.ceil(Math.min(first.total, limit) / MAX_PAGE);
+        if (pages <= 1) return of(first);
+        const rest = Array.from({ length: pages - 1 }, (_, i) => get(i + 2, MAX_PAGE));
+        return forkJoin(rest).pipe(
+          map((more) => ({ ...first, items: [first, ...more].flatMap((p) => p.items).slice(0, limit), limit })),
+        );
+      }),
+    );
+  }
+
+  /** Uploads the cover first (when there is a new one), then returns the JSON body for the course. */
+  private courseBody({ coverImage, ...payload }: CoursePayload): Observable<object> {
+    if (!coverImage) return of(payload);
+    const form = new FormData();
+    form.append('file', coverImage);
     return this.http
-      .post<ImportPreview>(API.importPreview(courseId), { identifiers })
-      .pipe(map((res) => ({ matched: res.matched ?? [], alreadyEnrolled: res.alreadyEnrolled ?? [], notFound: res.notFound ?? [] })));
+      .post<{ fileId: string }>(`${environment.apiUrl}/uploads`, form)
+      .pipe(map(({ fileId }) => ({ ...payload, coverFileId: fileId })));
   }
 }

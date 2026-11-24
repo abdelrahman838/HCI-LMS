@@ -26,9 +26,6 @@ export interface AdminUser {
   coursesCount: number | null;
   joinedAt: string; // ISO date
   lastActiveAt: string | null; // ISO date
-  /** Student-only academic info (used by the enrollment filters). */
-  year?: number | null;
-  program?: string | null;
 }
 
 export interface UserCounts {
@@ -45,8 +42,6 @@ export interface UserQuery {
   status?: UserStatus | '';
   q?: string;
   joined?: JoinedRange;
-  year?: number | null;
-  program?: string;
   notEnrolledIn?: string;
   page?: number;
   limit?: number;
@@ -90,7 +85,8 @@ export type ActivityType =
   | 'user_rejected'
   | 'user_deactivated'
   | 'user_reactivated'
-  | 'user_deleted';
+  | 'user_deleted'
+  | 'other';
 
 /** Audit log entry: who, action, target, timestamp. */
 export interface ActivityItem {
@@ -101,7 +97,7 @@ export interface ActivityItem {
   createdAt: string;
 }
 
-export type AttentionReason = 'draft' | 'almost_full' | 'needs_instructor';
+export type AttentionReason = 'draft' | 'almost_full' | 'needs_instructor' | 'no_content';
 
 export interface AttentionCourse {
   id: string;
@@ -172,6 +168,8 @@ export interface CourseQuery {
 
 export interface CourseListResponse extends Paginated<Course> {
   counts: CourseCounts;
+  /** Every category in use. */
+  categories: string[];
 }
 
 export interface CoursePayload {
@@ -184,7 +182,7 @@ export interface CoursePayload {
   endDate: string;
   capacity: number;
   status: CourseStatus;
-  /** Optional new cover image. When present the request is sent as multipart/form-data. */
+  /** Optional new cover image. It is uploaded before the course is saved. */
   coverImage?: File | null;
 }
 
@@ -209,10 +207,12 @@ export interface EnrollResult {
   course: Course;
 }
 
+export type ImportedStudent = Pick<AdminUser, 'id' | 'name' | 'email'>;
+
 export interface ImportPreview {
-  matched: AdminUser[];
+  matched: ImportedStudent[];
   /** Matched students that are already enrolled (skipped on confirm). */
-  alreadyEnrolled: AdminUser[];
+  alreadyEnrolled: ImportedStudent[];
   notFound: string[];
 }
 
@@ -225,5 +225,3 @@ export const COURSE_CATEGORIES = [
   'Business',
   'Engineering',
 ] as const;
-
-export const STUDENT_PROGRAMS = ['Computer Science', 'Information Systems', 'Software Engineering', 'Design'] as const;

@@ -50,7 +50,7 @@ export function formatShortDate(value: string | null | undefined): string {
 
 /** "Sep 20 – Jan 10" */
 export function dateRange(start: string, end: string): string {
-  return `${formatShortDate(start)} – ${formatShortDate(end)}`;
+  return start || end ? `${formatShortDate(start)} – ${formatShortDate(end)}` : '—';
 }
 
 /** Parse "yyyy-mm-dd" as a local date (avoids the UTC off-by-one). */

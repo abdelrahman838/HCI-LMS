@@ -22,12 +22,8 @@ import {
 /**
  * The contract every admin page talks to.
  *
- * Two implementations are provided in app.config.ts:
- *  - HttpAdminApi  → real backend (endpoints in admin-endpoints.ts)
- *  - MockAdminApi  → in-memory data, used while the backend is not ready
- *
- * Errors: both implementations fail with an HttpErrorResponse whose `error` body is
- * `{ message: string, field?: string }`. Use `apiErrorMessage()` to read it.
+ * Implemented by HttpAdminApi. Errors are HttpErrorResponses whose body is
+ * `{ code, message }` — read them with `apiErrorMessage()` and `apiErrorField()`.
  */
 export abstract class AdminApi {
   // AD1 · Dashboard
@@ -43,7 +39,7 @@ export abstract class AdminApi {
   abstract resetPassword(id: string): Observable<void>;
 
   // AD3 · Delete
-  abstract deleteUser(id: string): Observable<void>;
+  abstract deleteUser(id: string, confirmEmail: string): Observable<void>;
 
   // AD4 / AD5 · Courses
   abstract listCourses(query: CourseQuery): Observable<CourseListResponse>;
@@ -51,7 +47,7 @@ export abstract class AdminApi {
   abstract createCourse(payload: CoursePayload): Observable<Course>;
   abstract updateCourse(id: string, payload: CoursePayload): Observable<Course>;
   abstract archiveCourse(id: string): Observable<Course>;
-  abstract restoreCourse(id: string): Observable<Course>;
+  abstract restoreCourse(id: string, publish: boolean): Observable<Course>;
   abstract duplicateCourse(id: string): Observable<Course>;
   abstract deleteCourse(id: string): Observable<void>;
 
