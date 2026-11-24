@@ -37,7 +37,7 @@
       <button type="button" class="nav-item" (click)="notYetAvailable('Settings')">
         <app-icon name="settings" /><span class="label">Settings</span>
       </button>
-      <button type="button" class="nav-item" (click)="notYetAvailable('Log out')">
+      <button type="button" class="nav-item" (click)="logout()">
         <app-icon name="log-out" /><span class="label">Log out</span>
       </button>
     </nav>
@@ -75,13 +75,15 @@
         <span class="dot" aria-hidden="true"></span>
       </button>
 
-      <div class="me">
-        <app-avatar [name]="session.user().name" />
-        <div class="me-text">
-          <p class="text-strong">{{ session.user().name }}</p>
-          <p class="text-s text-secondary">{{ session.user().roleLabel }}</p>
+      @if (session.user(); as me) {
+        <div class="me">
+          <app-avatar [name]="me.name" />
+          <div class="me-text">
+            <p class="text-strong">{{ me.name }}</p>
+            <p class="text-s text-secondary">{{ me.roleLabel }}</p>
+          </div>
         </div>
-      </div>
+      }
     </header>
 
     <main id="main-content" class="content" tabindex="-1">

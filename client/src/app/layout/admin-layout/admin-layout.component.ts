@@ -63,6 +63,11 @@ export class AdminLayoutComponent implements OnInit {
     if (q) this.router.navigate(['/admin/users'], { queryParams: { q } });
   }
 
+  logout(): void {
+    this.session.logout();
+    this.router.navigate(['/login']);
+  }
+
   notYetAvailable(feature: string): void {
     this.toast.info(`${feature} isn't available yet.`);
   }

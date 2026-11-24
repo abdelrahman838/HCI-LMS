@@ -1,10 +1,18 @@
 import { Routes } from '@angular/router';
+import { adminGuard, guestGuard } from './core/guards/auth.guards';
 import { HomeComponent } from './features/home/home.component';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent },
   {
+    path: 'login',
+    title: 'Log in · Edura',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
     path: 'admin',
+    canActivate: [adminGuard],
     loadComponent: () => import('./layout/admin-layout/admin-layout.component').then((m) => m.AdminLayoutComponent),
     children: [
       {
