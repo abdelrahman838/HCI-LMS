@@ -17,7 +17,7 @@ import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal
-      [title]="'Import students into ' + course().code"
+      [title]="'Import students into ' + (course().code || course().title)"
       description="Upload a CSV with an “email” or “studentId” column. You'll see who was matched before anything is saved."
       [width]="560"
       (closed)="closed.emit()"
@@ -43,7 +43,7 @@ import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
         @if (overCapacity()) {
           <div class="alert alert-danger" role="alert">
             <app-icon name="alert-triangle" [size]="18" />
-            <div><strong>Not enough seats</strong>Only {{ seatsLeft() }} seats left in {{ course().code }}. Remove rows from the file or raise the capacity first.</div>
+            <div><strong>Not enough seats</strong>Only {{ seatsLeft() }} seats left in {{ course().code || course().title }}. Remove rows from the file or raise the capacity first.</div>
           </div>
         }
 
@@ -150,7 +150,7 @@ export class ImportCsvModalComponent {
     this.error.set(null);
     this.api.enrollStudents(this.course().id, preview.matched.map((u) => u.id)).subscribe({
       next: (res) => {
-        this.toast.success(`${plural(res.enrolled, 'student')} enrolled in ${this.course().code} and notified by email.`);
+        this.toast.success(`${plural(res.enrolled, 'student')} enrolled in ${this.course().code || this.course().title} and notified.`);
         this.enrolled.emit(res);
       },
       error: (err) => {

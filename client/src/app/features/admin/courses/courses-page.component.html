@@ -29,7 +29,7 @@
     <label class="sr-only" for="category-filter">Category</label>
     <select id="category-filter" class="select select-sm filter" [value]="filters().category" (change)="setParams({ category: $any($event.target).value, page: 1 })">
       <option value="">Category: All</option>
-      @for (cat of categories; track cat) {
+      @for (cat of categories(); track cat) {
         <option [value]="cat">{{ cat }}</option>
       }
     </select>
@@ -76,10 +76,10 @@
               <tr>
                 <td>
                   <button type="button" class="cell-person course-btn" (click)="edit(course)">
-                    <app-course-cover [seed]="course.code" [url]="course.coverImageUrl" />
+                    <app-course-cover [seed]="course.code || course.id" [url]="course.coverImageUrl" />
                     <span>
                       <span class="name">{{ course.title }}</span>
-                      <span class="sub">{{ course.code }} · {{ course.category }}</span>
+                      <span class="sub">{{ course.code || 'No code' }} · {{ course.category || 'No category' }}</span>
                     </span>
                   </button>
                 </td>

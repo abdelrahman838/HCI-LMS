@@ -101,7 +101,7 @@ export class DeleteUserModalComponent {
     if (!this.matches() || this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
-    this.api.deleteUser(this.user().id).subscribe({
+    this.api.deleteUser(this.user().id, this.typed().trim()).subscribe({
       next: () => {
         this.toast.success('User deleted.');
         this.deleted.emit();

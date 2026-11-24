@@ -51,9 +51,8 @@ export class CourseDrawerComponent implements OnInit {
   /** Route param (bound via withComponentInputBinding). Undefined → create mode. */
   id = input<string>();
 
-  readonly categories = COURSE_CATEGORIES;
-
   course = signal<Course | null>(null);
+  categories = computed(() => [...new Set([...COURSE_CATEGORIES, ...(this.course()?.category ? [this.course()!.category] : [])])]);
   instructors = signal<AdminUser[]>([]);
   loading = signal(false);
   loadError = signal<string | null>(null);
@@ -71,7 +70,7 @@ export class CourseDrawerComponent implements OnInit {
       title: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(80)] }),
       code: new FormControl('', {
         nonNullable: true,
-        validators: [Validators.required, Validators.maxLength(12), Validators.pattern(/^[A-Za-z]{2,6}\d{2,4}[A-Za-z-]*\d*$/)],
+        validators: [Validators.required, Validators.pattern(/^[A-Za-z0-9]{2,20}$/)],
       }),
       category: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
       instructorId: new FormControl('', { nonNullable: true }),
@@ -92,7 +91,7 @@ export class CourseDrawerComponent implements OnInit {
   subtitle = computed(() => {
     const c = this.course();
     if (!c) return this.isEdit() ? '' : 'Fill in the details below. You can save it as a draft.';
-    return `${c.code} · last edited ${formatShortDate(c.updatedAt)}${c.updatedBy ? ` by ${c.updatedBy}` : ''}`;
+    return `${c.code || 'No code'} · last edited ${formatShortDate(c.updatedAt)}${c.updatedBy ? ` by ${c.updatedBy}` : ''}`;
   });
 
   ngOnInit(): void {
@@ -146,7 +145,7 @@ export class CourseDrawerComponent implements OnInit {
       case 'title':
         return errors['maxlength'] ? 'Keep the title under 80 characters.' : 'Enter a course title.';
       case 'code':
-        return errors['required'] ? 'Enter a course code.' : 'Use letters followed by numbers, e.g. CS201.';
+        return errors['required'] ? 'Enter a course code.' : 'Use 2–20 letters and numbers, e.g. CS201.';
       case 'category':
         return 'Choose a category.';
       case 'description':

@@ -66,7 +66,6 @@ export class CoursesPageComponent {
   private events = inject(AdminEventsService);
 
   readonly statuses = COURSE_STATUS;
-  readonly categories = COURSE_CATEGORIES;
   readonly dateRange = dateRange;
   readonly pageSize = PAGE_SIZE;
   readonly segments: { label: string; status: CourseStatus | ''; count: keyof CourseCounts }[] = [
@@ -80,6 +79,7 @@ export class CoursesPageComponent {
   courses = signal<Course[]>([]);
   total = signal(0);
   counts = signal<CourseCounts | null>(null);
+  categories = signal<string[]>([...COURSE_CATEGORIES]);
   instructors = signal<AdminUser[]>([]);
   loading = signal(true);
   error = signal<string | null>(null);
@@ -125,6 +125,7 @@ export class CoursesPageComponent {
         this.courses.set(res.items);
         this.total.set(res.total);
         this.counts.set(res.counts);
+        this.categories.set([...new Set([...COURSE_CATEGORIES, ...res.categories])]);
       });
 
     this.search$.pipe(debounceTime(300), takeUntilDestroyed()).subscribe((q) => this.setParams({ q: q.trim(), page: 1 }));
@@ -201,7 +202,7 @@ export class CoursesPageComponent {
   }
 
   confirmRestore(course: Course): void {
-    this.run(this.api.restoreCourse(course.id), `"${course.title}" was restored.`);
+    this.run(this.api.restoreCourse(course.id, !!course.instructor), `"${course.title}" was restored.`);
   }
 
   confirmDelete(course: Course): void {

@@ -24,12 +24,14 @@ const ACTIVITY_ICON: Record<ActivityType, { icon: IconName; tone: string }> = {
   user_deactivated: { icon: 'user-x', tone: 'accent' },
   user_reactivated: { icon: 'user-check', tone: 'success' },
   user_deleted: { icon: 'trash', tone: 'danger' },
+  other: { icon: 'info', tone: 'violet' },
 };
 
 const ATTENTION: Record<AttentionReason, { label: string; tone: BadgeTone }> = {
   draft: { label: 'Draft', tone: 'warning' },
   almost_full: { label: 'Almost full', tone: 'danger' },
   needs_instructor: { label: 'Needs instructor', tone: 'danger' },
+  no_content: { label: 'No content', tone: 'warning' },
 };
 
 @Component({

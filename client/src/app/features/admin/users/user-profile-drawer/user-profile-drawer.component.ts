@@ -38,9 +38,6 @@ import { DrawerComponent } from '../../../../shared/ui/drawer/drawer.component';
           <div><dt class="overline">User ID</dt><dd>{{ user()!.id }}</dd></div>
           <div><dt class="overline">Joined</dt><dd>{{ formatDate(user()!.joinedAt) }}</dd></div>
           <div><dt class="overline">Last active</dt><dd>{{ lastActive(user()!.lastActiveAt) }}</dd></div>
-          @if (user()!.program) {
-            <div><dt class="overline">Program</dt><dd>{{ user()!.program }} · Year {{ user()!.year }}</dd></div>
-          }
         </dl>
 
         @if (user()!.role !== 'admin') {
@@ -49,7 +46,7 @@ import { DrawerComponent } from '../../../../shared/ui/drawer/drawer.component';
             <ul class="rows">
               @for (e of user()!.enrollments; track e.courseId) {
                 <li>
-                  <span><strong>{{ e.code }}</strong> · {{ e.title }}</span>
+                  <span>@if (e.code) {<strong>{{ e.code }}</strong> · }{{ e.title }}</span>
                   @if (user()!.role === 'student') {
                     <span class="text-s text-tertiary">Since {{ formatDate(e.enrolledAt) }}</span>
                   }

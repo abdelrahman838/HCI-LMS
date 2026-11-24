@@ -309,7 +309,7 @@ export class UsersPageComponent {
 
   confirmBulkDelete(users: AdminUser[]): void {
     this.dialogBusy.set(true);
-    this.runBulk(users, (u) => this.api.deleteUser(u.id), { success: (n) => `${plural(n, 'user')} deleted.` });
+    this.runBulk(users, (u) => this.api.deleteUser(u.id, u.email), { success: (n) => `${plural(n, 'user')} deleted.` });
   }
 
   confirmReset(user: AdminUser): void {

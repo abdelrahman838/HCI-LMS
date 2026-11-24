@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 import { AdminApi } from '../../../core/api/admin-api';
 import { apiErrorMessage } from '../../../core/api/api-error';
-import { AdminUser, Course, EnrollResult, Enrollment, STUDENT_PROGRAMS, UserDetail } from '../../../core/models/admin.models';
+import { AdminUser, Course, EnrollResult, Enrollment, UserDetail } from '../../../core/models/admin.models';
 import { ToastService } from '../../../core/services/toast.service';
 import { downloadCsv } from '../../../core/utils/csv';
 import { formatShortDate, plural } from '../../../core/utils/format';
@@ -20,8 +20,6 @@ const ENROLLED_PAGE = 8;
 
 interface AvailableFilters {
   q: string;
-  year: number | null;
-  program: string;
   page: number;
 }
 
@@ -39,7 +37,6 @@ export class EnrollmentsPageComponent {
   private route = inject(ActivatedRoute);
   private toast = inject(ToastService);
 
-  readonly programs = STUDENT_PROGRAMS;
   readonly availablePageSize = AVAILABLE_PAGE;
   readonly formatShortDate = formatShortDate;
   readonly plural = plural;
@@ -67,7 +64,7 @@ export class EnrollmentsPageComponent {
   });
 
   // --- available students ------------------------------------------------------
-  availableFilters = signal<AvailableFilters>({ q: '', year: null, program: '', page: 1 });
+  availableFilters = signal<AvailableFilters>({ q: '', page: 1 });
   available = signal<AdminUser[]>([]);
   availableTotal = signal(0);
   availableLoading = signal(false);
@@ -109,7 +106,7 @@ export class EnrollmentsPageComponent {
         switchMap(() => {
           const f = this.availableFilters();
           return this.api
-            .listUsers({ role: 'student', status: 'active', notEnrolledIn: this.courseId(), q: f.q, year: f.year, program: f.program, page: f.page, limit: AVAILABLE_PAGE })
+            .listUsers({ role: 'student', status: 'active', notEnrolledIn: this.courseId(), q: f.q, page: f.page, limit: AVAILABLE_PAGE })
             .pipe(
               catchError((err) => {
                 this.availableError.set(apiErrorMessage(err, "We couldn't load students."));
@@ -237,7 +234,7 @@ export class EnrollmentsPageComponent {
     this.enrolling.set(true);
     this.api.enrollStudents(course.id, ids).subscribe({
       next: (res) => {
-        this.toast.success(`${plural(res.enrolled, 'student')} enrolled in ${course.code} and notified by email.`);
+        this.toast.success(`${plural(res.enrolled, 'student')} enrolled in ${course.code || course.title} and notified.`);
         this.enrolling.set(false);
         this.afterEnroll(res);
       },
@@ -279,7 +276,7 @@ export class EnrollmentsPageComponent {
     this.removeBusy.set(true);
     this.api.removeEnrollment(course.id, row.studentId).subscribe({
       next: () => {
-        this.toast.success(`${row.name} was removed from ${course.code}.`);
+        this.toast.success(`${row.name} was removed from ${course.code || course.title}.`);
         this.removeBusy.set(false);
         this.removing.set(null);
         this.refreshCourse();
@@ -301,7 +298,7 @@ export class EnrollmentsPageComponent {
     this.api.listEnrollments(course.id, { page: 1, limit: Math.max(this.enrolledTotal(), 1) }).subscribe({
       next: (res) => {
         downloadCsv(
-          `${course.code}-enrollments.csv`,
+          `${course.code || course.title}-enrollments.csv`,
           ['Student ID', 'Name', 'Email', 'Enrolled at'],
           res.items.map((e) => [e.studentId, e.name, e.email, e.enrolledAt.slice(0, 10)]),
         );
@@ -335,7 +332,7 @@ export class EnrollmentsPageComponent {
     this.api.enrollStudents(course.id, [s.id]).subscribe({
       next: (res) => {
         this.focusBusy.set(false);
-        this.toast.success(`${s.name} was enrolled in ${course.code}.`);
+        this.toast.success(`${s.name} was enrolled in ${course.code || course.title}.`);
         this.afterEnroll(res);
       },
       error: (err) => {

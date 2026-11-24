@@ -40,7 +40,7 @@
           <label class="field-label" for="c-category">Category</label>
           <select id="c-category" class="select" formControlName="category" [class.invalid]="show('category')" [attr.aria-invalid]="show('category')">
             <option value="" disabled>Choose a category</option>
-            @for (cat of categories; track cat) {
+            @for (cat of categories(); track cat) {
               <option [value]="cat">{{ cat }}</option>
             }
           </select>
@@ -112,7 +112,9 @@
           <select id="c-status" class="select" formControlName="status" [class.invalid]="show('status')">
             <option value="draft">Draft</option>
             <option value="published">Published</option>
-            <option value="archived">Archived</option>
+            @if (isEdit()) {
+              <option value="archived">Archived</option>
+            }
           </select>
           @if (show('status')) {
             <span class="field-error">{{ errorFor('status') }}</span>

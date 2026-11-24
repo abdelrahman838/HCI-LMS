@@ -16,8 +16,8 @@
       <div class="focus-courses">
         @for (e of s.enrollments; track e.courseId) {
           <span class="chip">
-            {{ e.code }}
-            <button type="button" [attr.aria-label]="'Remove ' + s.name + ' from ' + e.code" (click)="removeFocusFrom(e.courseId)">
+            {{ e.code || e.title }}
+            <button type="button" [attr.aria-label]="'Remove ' + s.name + ' from ' + (e.code || e.title)" (click)="removeFocusFrom(e.courseId)">
               <app-icon name="x" [size]="14" />
             </button>
           </span>
@@ -33,7 +33,7 @@
             [disabled]="focusEnrolledHere() || focusBusy() || archived() || !seatsLeft()"
             (click)="enrollFocusStudent()"
           >
-            {{ focusEnrolledHere() ? 'Already in ' + c.code : 'Enroll in ' + c.code }}
+            {{ focusEnrolledHere() ? 'Already in ' + (c.code || c.title) : 'Enroll in ' + (c.code || c.title) }}
           </button>
         }
         <button type="button" class="btn btn-ghost btn-sm" (click)="clearFocus()">Done</button>
@@ -47,7 +47,7 @@
       <label class="field-label" for="course-picker">Course</label>
       <select id="course-picker" class="select" [value]="courseId()" (change)="selectCourse($any($event.target).value)">
         @for (c of courses(); track c.id) {
-          <option [value]="c.id" [selected]="c.id === courseId()">{{ c.code }} · {{ c.title }}{{ c.status === 'archived' ? ' (archived)' : '' }}</option>
+          <option [value]="c.id" [selected]="c.id === courseId()">{{ c.code ? c.code + ' · ' : '' }}{{ c.title }}{{ c.status === 'archived' ? ' (archived)' : '' }}</option>
         }
       </select>
     </div>
@@ -97,20 +97,6 @@
           <label class="sr-only" for="avail-search">Search available students</label>
           <input id="avail-search" class="input input-sm" type="search" placeholder="Search name, email or ID" (input)="onAvailableSearch($any($event.target).value)" />
         </div>
-        <label class="sr-only" for="year-filter">Year</label>
-        <select id="year-filter" class="select select-sm small" (change)="setAvailable({ year: +$any($event.target).value || null, page: 1 })">
-          <option value="">Year: All</option>
-          @for (y of [1, 2, 3, 4]; track y) {
-            <option [value]="y">Year {{ y }}</option>
-          }
-        </select>
-        <label class="sr-only" for="program-filter">Program</label>
-        <select id="program-filter" class="select select-sm small" (change)="setAvailable({ program: $any($event.target).value, page: 1 })">
-          <option value="">Program: All</option>
-          @for (p of programs; track p) {
-            <option [value]="p">{{ p }}</option>
-          }
-        </select>
       </div>
 
       <div class="select-all">
@@ -133,9 +119,6 @@
                 <span class="name">{{ u.name }}</span>
                 <span class="sub">{{ u.email }}</span>
               </span>
-              @if (u.year) {
-                <app-badge tone="neutral">Year {{ u.year }}</app-badge>
-              }
             </label>
           </li>
         } @empty {
@@ -222,10 +205,10 @@
   <div class="action-bar" role="region" aria-label="Enrollment summary">
     @if (overCapacity()) {
       <app-icon name="alert-triangle" class="warn" />
-      <p class="grow">Only {{ plural(seatsLeft(), 'seat') }} left in {{ c.code }} — deselect {{ selected().size - seatsLeft() }} to continue.</p>
+      <p class="grow">Only {{ plural(seatsLeft(), 'seat') }} left in {{ c.code || c.title }} — deselect {{ selected().size - seatsLeft() }} to continue.</p>
     } @else {
       <app-icon name="info" />
-      <p class="grow">{{ plural(selected().size, 'student') }} will be enrolled in {{ c.code }} and notified by email.</p>
+      <p class="grow">{{ plural(selected().size, 'student') }} will be enrolled in {{ c.code || c.title }} and notified.</p>
     }
     <button type="button" class="btn btn-ghost bar-clear" (click)="clearSelection()">Clear</button>
     <button type="button" class="btn btn-primary" [disabled]="!canEnroll()" (click)="enrollSelected()">
@@ -236,7 +219,7 @@
 
 @if (removing(); as r) {
   <app-confirm-dialog
-    [title]="'Remove ' + r.name + ' from ' + (course()?.code ?? 'this course') + '?'"
+    [title]="'Remove ' + r.name + ' from ' + (course()?.code || course()?.title || 'this course') + '?'"
     message="They lose access to the course materials right away. Their progress is kept if they are enrolled again later."
     confirmLabel="Remove"
     busyLabel="Removing…"

@@ -26,7 +26,6 @@
 .col { display: flex; flex-direction: column; gap: 16px; }
 .col-head.row { display: flex; justify-content: space-between; align-items: flex-start; }
 .col-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary); }
-.small { width: auto; max-width: 150px; }
 
 .mover { align-self: center; display: flex; flex-direction: column; gap: 12px; }
 .move-btn { width: 44px; height: 44px; padding: 0; }

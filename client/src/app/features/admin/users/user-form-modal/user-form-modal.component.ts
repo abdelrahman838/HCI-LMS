@@ -25,7 +25,7 @@ import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
           <span class="field-label">Full name</span>
           <input class="input" formControlName="name" autocomplete="off" autofocus [class.invalid]="showError('name')" aria-describedby="name-err" />
           @if (showError('name')) {
-            <span class="field-error" id="name-err">{{ form.controls.name.errors?.['server'] ?? 'Enter a name (up to 80 characters).' }}</span>
+            <span class="field-error" id="name-err">{{ form.controls.name.errors?.['server'] ?? 'Enter a name (3–60 characters).' }}</span>
           }
         </label>
 
@@ -83,7 +83,7 @@ export class UserFormModalComponent implements OnInit {
   isSelf = computed(() => !!this.user() && this.session.isSelf(this.user()!.id));
 
   form = new FormGroup({
-    name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(80)] }),
+    name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(3), Validators.maxLength(60)] }),
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
     role: new FormControl<UserRole>('student', { nonNullable: true }),
   });
