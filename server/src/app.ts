@@ -12,9 +12,12 @@ app.use(cors({
   origin: config.clientUrl,
   credentials: true
 }));
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(requestLogger);
+
+// Uploaded files (POST /api/uploads) are served from /uploads/<file>
+app.use('/uploads', express.static(config.uploadDir, { fallthrough: false, index: false }));
 
 // API Routes
 app.use('/api', apiRoutes);
@@ -25,7 +28,8 @@ app.get('/', (req, res) => {
     name: 'HCI Project Express API',
     version: '1.0.0',
     endpoints: {
-      health: '/api/health'
+      health: '/api/health',
+      docs: 'See docs/api-endpoints.md in the repository'
     }
   });
 });

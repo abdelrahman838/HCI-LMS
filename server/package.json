@@ -6,19 +6,35 @@
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "db:init": "tsx src/utils/dbInit.ts",
+    "db:seed": "tsx src/utils/seed.ts",
+    "db:setup": "npm run db:init && npm run db:seed",
+    "db:reset": "tsx src/utils/dbReset.ts && npm run db:init && npm run db:seed",
+    "test:api": "tsx tests/api.test.ts"
   },
   "dependencies": {
+    "archiver": "^7.0.1",
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
-    "dotenv": "^16.4.7",
-    "express": "^4.21.2"
+    "dotenv": "^16.6.1",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@types/archiver": "^6.0.4",
+    "@types/bcryptjs": "^2.4.6",
     "@types/cors": "^2.8.17",
-    "@types/express": "^5.0.0",
+    "@types/express": "^4.17.25",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.3.0",
     "@types/node": "^22.10.1",
+    "@types/pg": "^8.23.1",
     "rimraf": "^6.0.1",
     "ts-node-dev": "^2.0.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.7.3"
   }
 }
