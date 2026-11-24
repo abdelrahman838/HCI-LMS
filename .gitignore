@@ -30,3 +30,6 @@ server/.env
 *.sw?
 .DS_Store
 Thumbs.db
+
+# Uploaded files
+/server/uploads

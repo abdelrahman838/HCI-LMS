@@ -1,0 +1,177 @@
+<app-drawer [title]="title()" [subtitle]="subtitle()" (closed)="requestClose()">
+  @if (loadError()) {
+    <div class="alert alert-danger" role="alert">
+      <app-icon name="alert-triangle" [size]="18" />
+      <div>{{ loadError() }}</div>
+    </div>
+  } @else if (loading()) {
+    <div class="loading">
+      <span class="skeleton" style="width: 40%"></span>
+      <span class="skeleton" style="height: 44px"></span>
+      <span class="skeleton" style="width: 30%"></span>
+      <span class="skeleton" style="height: 44px"></span>
+    </div>
+  } @else {
+    <form id="course-form" class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      @if (formError()) {
+        <div class="alert alert-danger" role="alert">
+          <app-icon name="alert-triangle" [size]="18" />
+          <div>{{ formError() }}</div>
+        </div>
+      }
+
+      <div class="field">
+        <label class="field-label" for="c-title">Course title</label>
+        <input id="c-title" class="input" formControlName="title" maxlength="80" [class.invalid]="show('title')" [attr.aria-invalid]="show('title')" aria-describedby="c-title-err" />
+        @if (show('title')) {
+          <span class="field-error" id="c-title-err">{{ errorFor('title') }}</span>
+        }
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="field-label" for="c-code">Course code</label>
+          <input id="c-code" class="input" formControlName="code" placeholder="e.g. CS201" autocapitalize="characters" [class.invalid]="show('code')" [attr.aria-invalid]="show('code')" aria-describedby="c-code-err" />
+          @if (show('code')) {
+            <span class="field-error" id="c-code-err">{{ errorFor('code') }}</span>
+          }
+        </div>
+        <div class="field">
+          <label class="field-label" for="c-category">Category</label>
+          <select id="c-category" class="select" formControlName="category" [class.invalid]="show('category')" [attr.aria-invalid]="show('category')">
+            <option value="" disabled>Choose a category</option>
+            @for (cat of categories(); track cat) {
+              <option [value]="cat">{{ cat }}</option>
+            }
+          </select>
+          @if (show('category')) {
+            <span class="field-error">{{ errorFor('category') }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="c-instructor">Instructor</label>
+        <select id="c-instructor" class="select" formControlName="instructorId" [class.invalid]="showGroupError('instructorRequired') || show('instructorId')" aria-describedby="c-instructor-hint">
+          <option value="">Not assigned yet</option>
+          @for (ins of instructorOptions(); track ins.id) {
+            <option [value]="ins.id">{{ ins.name }}</option>
+          }
+        </select>
+        @if (showGroupError('instructorRequired')) {
+          <span class="field-error" id="c-instructor-hint">Assign an instructor before publishing.</span>
+        } @else if (show('instructorId')) {
+          <span class="field-error" id="c-instructor-hint">{{ errorFor('instructorId') }}</span>
+        } @else {
+          <span class="field-hint" id="c-instructor-hint">Required to publish. Only active instructors are listed.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="c-desc">Description</label>
+        <div class="textarea-wrap">
+          <textarea id="c-desc" class="textarea" formControlName="description" rows="4" maxlength="1000" [class.invalid]="show('description')" [attr.aria-invalid]="show('description')" aria-describedby="c-desc-count"></textarea>
+          <span class="counter text-s text-tertiary" id="c-desc-count" aria-live="polite">{{ descriptionLength() }} / 1000</span>
+        </div>
+        @if (show('description')) {
+          <span class="field-error">{{ errorFor('description') }}</span>
+        }
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="field-label" for="c-start">Start date</label>
+          <input id="c-start" type="date" class="input" formControlName="startDate" [class.invalid]="show('startDate')" />
+          @if (show('startDate')) {
+            <span class="field-error">{{ errorFor('startDate') }}</span>
+          }
+        </div>
+        <div class="field">
+          <label class="field-label" for="c-end">End date</label>
+          <input id="c-end" type="date" class="input" formControlName="endDate" [attr.min]="form.controls.startDate.value || null" [class.invalid]="show('endDate') || showGroupError('dateOrder')" aria-describedby="c-end-err" />
+          @if (show('endDate')) {
+            <span class="field-error" id="c-end-err">{{ errorFor('endDate') }}</span>
+          } @else if (showGroupError('dateOrder')) {
+            <span class="field-error" id="c-end-err">End date must be after the start date.</span>
+          }
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="field-label" for="c-capacity">Capacity</label>
+          <input id="c-capacity" type="number" inputmode="numeric" min="1" max="1000" step="1" class="input" formControlName="capacity" [class.invalid]="show('capacity')" aria-describedby="c-capacity-hint" />
+          @if (show('capacity')) {
+            <span class="field-error" id="c-capacity-hint">{{ errorFor('capacity') }}</span>
+          } @else if (course()) {
+            <span class="field-hint" id="c-capacity-hint">{{ course()!.enrolledCount }} students currently enrolled.</span>
+          }
+        </div>
+        <div class="field">
+          <label class="field-label" for="c-status">Status</label>
+          <select id="c-status" class="select" formControlName="status" [class.invalid]="show('status')">
+            <option value="draft">Draft</option>
+            <option value="published">Published</option>
+            @if (isEdit()) {
+              <option value="archived">Archived</option>
+            }
+          </select>
+          @if (show('status')) {
+            <span class="field-error">{{ errorFor('status') }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label" id="cover-label">Cover image <span class="text-tertiary">(optional)</span></span>
+        <input id="c-cover" class="sr-only" type="file" accept="image/jpeg,image/png" aria-labelledby="cover-label" (change)="onFileInput($event)" />
+        @if (coverPreview()) {
+          <div class="cover-preview">
+            <img [src]="coverPreview()" alt="Course cover preview" />
+            <div class="cover-actions">
+              <label class="btn btn-secondary btn-sm" for="c-cover">Replace</label>
+              @if (coverFile()) {
+                <button type="button" class="btn btn-secondary btn-sm" (click)="removeCover()">Undo</button>
+              }
+            </div>
+          </div>
+        } @else {
+          <label
+            class="dropzone"
+            for="c-cover"
+            [class.over]="dragOver()"
+            (dragover)="$event.preventDefault(); dragOver.set(true)"
+            (dragleave)="dragOver.set(false)"
+            (drop)="onDrop($event)"
+          >
+            <span class="upload-icon"><app-icon name="upload" /></span>
+            <span class="text-strong">Drag &amp; drop an image here, or <u class="browse">browse</u></span>
+            <span class="text-s text-tertiary">JPG or PNG · 16:9 · Max 5 MB</span>
+          </label>
+        }
+        @if (coverError()) {
+          <span class="field-error" role="alert">{{ coverError() }}</span>
+        }
+      </div>
+    </form>
+  }
+
+  <ng-container drawer-footer>
+    <button type="button" class="btn btn-secondary" (click)="requestClose()">Cancel</button>
+    <button type="submit" form="course-form" class="btn btn-primary" [disabled]="saving() || loading() || !!loadError()">
+      {{ saving() ? 'Saving…' : isEdit() ? 'Save changes' : 'Create course' }}
+    </button>
+  </ng-container>
+</app-drawer>
+
+@if (confirmDiscard()) {
+  <app-confirm-dialog
+    title="Discard changes?"
+    message="You have unsaved changes to this course. If you leave now, they will be lost."
+    confirmLabel="Discard"
+    tone="danger"
+    icon="alert-triangle"
+    (confirm)="discard()"
+    (cancel)="confirmDiscard.set(false)"
+  />
+}

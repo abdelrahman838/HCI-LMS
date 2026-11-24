@@ -1,0 +1,50 @@
+.segmented {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  overflow-x: auto;
+  max-width: 100%;
+}
+.segmented button {
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-primary);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.segmented button:hover { background: var(--bg-subtle); }
+.segmented button.active { background: var(--bg-inverse); color: var(--text-inverse); }
+
+.search { flex: 0 1 260px; }
+.filter { width: auto; min-width: 140px; max-width: 200px; }
+
+.course-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.course-btn > span { display: flex; flex-direction: column; }
+.course-btn:hover .name { color: var(--text-brand); text-decoration: underline; }
+
+.seats { display: flex; flex-direction: column; gap: 6px; min-width: 90px; }
+.meter { display: block; width: 90px; height: 4px; border-radius: 2px; background: var(--border-default); overflow: hidden; }
+.meter span { display: block; height: 100%; background: var(--brand-primary); }
+.meter span.full { background: var(--status-danger); }
+
+.row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; }
+
+.is-loading tbody { opacity: 0.6; transition: opacity 0.15s; }
+
+@media (max-width: 640px) {
+  .search { flex-basis: 100%; }
+  .filter { flex: 1; max-width: none; }
+}

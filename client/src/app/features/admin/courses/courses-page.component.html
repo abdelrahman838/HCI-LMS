@@ -1,0 +1,199 @@
+<div class="page">
+  <section class="stat-grid" aria-label="Course statistics">
+    <app-stat-card icon="book" tone="violet" label="Total courses" [value]="counts()?.all ?? null" />
+    <app-stat-card icon="book" tone="success" label="Published" [value]="counts()?.published ?? null" />
+    <app-stat-card icon="pencil" tone="accent" label="Drafts" [value]="counts()?.draft ?? null" />
+    <app-stat-card icon="archive" tone="violet" label="Archived" [value]="counts()?.archived ?? null" />
+  </section>
+
+  <div class="toolbar">
+    <div class="segmented" role="group" aria-label="Filter by status">
+      @for (seg of segments; track seg.label) {
+        <button type="button" [class.active]="filters().status === seg.status" [attr.aria-pressed]="filters().status === seg.status" (click)="setParams({ status: seg.status, page: 1 })">
+          {{ seg.label }}
+          @if (counts(); as c) {
+            ({{ c[seg.count] }})
+          }
+        </button>
+      }
+    </div>
+
+    <span class="spacer"></span>
+
+    <div class="search-input search">
+      <app-icon name="search" [size]="18" />
+      <label class="sr-only" for="course-search">Search courses</label>
+      <input id="course-search" class="input input-sm" type="search" placeholder="Search title, code or instructor" [value]="searchText()" (input)="onSearch($any($event.target).value)" />
+    </div>
+
+    <label class="sr-only" for="category-filter">Category</label>
+    <select id="category-filter" class="select select-sm filter" [value]="filters().category" (change)="setParams({ category: $any($event.target).value, page: 1 })">
+      <option value="">Category: All</option>
+      @for (cat of categories(); track cat) {
+        <option [value]="cat">{{ cat }}</option>
+      }
+    </select>
+
+    <label class="sr-only" for="instructor-filter">Instructor</label>
+    <select id="instructor-filter" class="select select-sm filter" [value]="filters().instructorId" (change)="setParams({ instructorId: $any($event.target).value, page: 1 })">
+      <option value="">Instructor: All</option>
+      @for (ins of instructors(); track ins.id) {
+        <option [value]="ins.id" [selected]="ins.id === filters().instructorId">{{ ins.name }}</option>
+      }
+    </select>
+
+    @if (hasFilters()) {
+      <button type="button" class="btn btn-ghost" (click)="clearFilters()">Clear</button>
+    }
+
+    <button type="button" class="btn btn-primary" (click)="addCourse()">
+      <app-icon name="book" [size]="18" /> Add course
+    </button>
+  </div>
+
+  <div class="table-card">
+    @if (error()) {
+      <div class="empty-state" role="alert">
+        <p class="h4">Something went wrong</p>
+        <p>{{ error() }}</p>
+      </div>
+    } @else {
+      <div class="table-scroll" [class.is-loading]="loading()">
+        <table class="table" [attr.aria-busy]="loading()">
+          <caption class="sr-only">Courses</caption>
+          <thead>
+            <tr>
+              <th scope="col">Course</th>
+              <th scope="col">Instructor</th>
+              <th scope="col">Enrolled</th>
+              <th scope="col">Dates</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="col-actions"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (course of courses(); track course.id) {
+              <tr>
+                <td>
+                  <button type="button" class="cell-person course-btn" (click)="edit(course)">
+                    <app-course-cover [seed]="course.code || course.id" [url]="course.coverImageUrl" />
+                    <span>
+                      <span class="name">{{ course.title }}</span>
+                      <span class="sub">{{ course.code || 'No code' }} · {{ course.category || 'No category' }}</span>
+                    </span>
+                  </button>
+                </td>
+                <td>
+                  @if (course.instructor; as ins) {
+                    <div class="cell-person">
+                      <app-avatar [name]="ins.name" [size]="32" />
+                      <span>{{ ins.name }}</span>
+                    </div>
+                  } @else {
+                    <app-badge tone="danger" [dot]="true">Needs instructor</app-badge>
+                  }
+                </td>
+                <td>
+                  <div class="seats">
+                    <span>{{ course.enrolledCount }} / {{ course.capacity }}</span>
+                    <span class="meter" aria-hidden="true"><span [style.width.%]="fillPct(course)" [class.full]="fillPct(course) >= 95"></span></span>
+                  </div>
+                </td>
+                <td>{{ dateRange(course.startDate, course.endDate) }}</td>
+                <td><app-badge [tone]="statuses[course.status].tone" [dot]="true">{{ statuses[course.status].label }}</app-badge></td>
+                <td class="col-actions">
+                  <div class="row-actions">
+                    <button type="button" class="icon-btn" [attr.aria-label]="'Edit ' + course.title" title="Edit" (click)="edit(course)">
+                      <app-icon name="pencil" [size]="18" />
+                    </button>
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      [attr.aria-label]="'Enroll students in ' + course.title"
+                      [title]="course.status === 'archived' ? 'Archived courses can\'t receive new enrollments' : 'Enroll students'"
+                      [disabled]="course.status === 'archived'"
+                      (click)="enroll(course)"
+                    >
+                      <app-icon name="user-plus" [size]="18" />
+                    </button>
+                    @if (course.status === 'archived') {
+                      <button type="button" class="icon-btn" [attr.aria-label]="'Restore ' + course.title" title="Restore" (click)="dialog.set({ kind: 'restore', course })">
+                        <app-icon name="refresh" [size]="18" />
+                      </button>
+                    } @else {
+                      <button type="button" class="icon-btn" [attr.aria-label]="'Archive ' + course.title" title="Archive" (click)="dialog.set({ kind: 'archive', course })">
+                        <app-icon name="archive" [size]="18" />
+                      </button>
+                    }
+                    <app-menu [items]="menuFor(course)" [label]="'More actions for ' + course.title" />
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              @if (loading()) {
+                @for (i of [1, 2, 3, 4]; track i) {
+                  <tr><td colspan="6"><span class="skeleton" [style.width.%]="40 + i * 10"></span></td></tr>
+                }
+              } @else {
+                <tr>
+                  <td colspan="6">
+                    <div class="empty-state">
+                      <p class="h4">No courses found</p>
+                      <p>{{ hasFilters() ? 'Try a different search or clear the filters.' : 'Create the first course to get started.' }}</p>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <app-pagination [page]="filters().page" [limit]="pageSize" [total]="total()" (pageChange)="setParams({ page: $event })" />
+      </div>
+    }
+  </div>
+</div>
+
+<!-- AD5 drawer (child routes: new, :id/edit) -->
+<router-outlet />
+
+@if (dialog(); as d) {
+  @if (d.kind === 'archive') {
+    <app-confirm-dialog
+      [title]="'Archive ' + d.course.title + '?'"
+      message="Students lose access to the course materials. All data is kept and the course becomes read-only. You can restore it later."
+      confirmLabel="Archive course"
+      busyLabel="Archiving…"
+      tone="warning"
+      icon="archive"
+      [blockedReason]="d.course.hasOpenAssessment ? 'This course has an open assessment. Close or finish it before archiving.' : null"
+      [busy]="dialogBusy()"
+      (confirm)="confirmArchive(d.course)"
+      (cancel)="closeDialog()"
+    />
+  } @else if (d.kind === 'restore') {
+    <app-confirm-dialog
+      [title]="'Restore ' + d.course.title + '?'"
+      [message]="d.course.instructor ? 'The course will be published again and enrolled students regain access.' : 'The course has no instructor, so it will be restored as a draft.'"
+      confirmLabel="Restore"
+      busyLabel="Restoring…"
+      icon="refresh"
+      [busy]="dialogBusy()"
+      (confirm)="confirmRestore(d.course)"
+      (cancel)="closeDialog()"
+    />
+  } @else if (d.kind === 'delete') {
+    <app-confirm-dialog
+      [title]="'Delete ' + d.course.title + '?'"
+      message="The course and its materials will be permanently deleted. This action cannot be undone."
+      confirmLabel="Delete course"
+      busyLabel="Deleting…"
+      tone="danger"
+      icon="trash"
+      [busy]="dialogBusy()"
+      (confirm)="confirmDelete(d.course)"
+      (cancel)="closeDialog()"
+    />
+  }
+}

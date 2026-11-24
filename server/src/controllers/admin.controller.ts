@@ -68,7 +68,9 @@ async function issueResetLink(user: { id: string; email: string }, subject: stri
 export async function dashboard(_req: Request, res: Response) {
     const stats = await query(
         `SELECT
-       (SELECT COUNT(*)::INT FROM users) AS "totalUsers",
+       (SELECT COUNT(*)::INT FROM users WHERE status::TEXT <> 'rejected') AS "totalUsers",
+       (SELECT COUNT(*)::INT FROM users WHERE status::TEXT <> 'rejected' AND created_at > NOW() - INTERVAL '30 days') AS "newUsers",
+       (SELECT COUNT(*)::INT FROM enrollments WHERE enrolled_at > NOW() - INTERVAL '30 days') AS "newEnrollments",
        (SELECT COUNT(*)::INT FROM users WHERE status = 'active') AS "activeUsers",
        (SELECT COUNT(*)::INT FROM users WHERE status = 'pending') AS "pendingApprovals",
        (SELECT COUNT(*)::INT FROM courses WHERE status = 'active') AS "activeCourses",
@@ -79,7 +81,7 @@ export async function dashboard(_req: Request, res: Response) {
     const pendingUsers = await query(
         `SELECT ${USER_COLS} FROM users u WHERE u.status = 'pending' ORDER BY u.created_at ASC LIMIT 4`
     );
-    const byRole = await query<{ role: string; n: number }>(`SELECT role, COUNT(*)::INT AS n FROM users GROUP BY role`);
+    const byRole = await query<{ role: string; n: number }>(`SELECT role, COUNT(*)::INT AS n FROM users WHERE status::TEXT <> 'rejected' GROUP BY role`);
     const recent = await query(
         `SELECT id, actor_id AS "actorId", actor_name AS "actorName", action, target_type AS "targetType",
             target_id AS "targetId", target_label AS "targetLabel", details, created_at AS "createdAt"
@@ -128,16 +130,16 @@ export async function listUsers(req: Request, res: Response) {
         where.push(sql.split('?').join(`$${params.length}`));
     };
     if (role) add('u.role = ?', role);
-    if (q) add('(u.full_name ILIKE ? OR u.email ILIKE ?)', `%${q}%`);
+    if (q) add('(u.full_name ILIKE ? OR u.email ILIKE ? OR u.id::TEXT ILIKE ?)', `%${q}%`);
     if (joined) add(`u.created_at >= NOW() - ?::INTERVAL`, JOINED[joined]);
     if (notEnrolledIn) add('NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = u.id AND e.course_id = ?)', notEnrolledIn);
 
-    const countWhere = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const counts = await query<{ status: string; n: number }>(
-        `SELECT u.status, COUNT(*)::INT AS n FROM users u ${countWhere} GROUP BY u.status`,
-        params
+    // Tab counts cover all users, whatever the current filters
+    const counts = await query<{ role: string; status: string; n: number }>(
+        `SELECT role, status, COUNT(*)::INT AS n FROM users GROUP BY role, status`
     );
     if (status) add('u.status::TEXT = ?', status);
+    else where.push(`u.status::TEXT <> 'rejected'`);
     const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const total = await query<{ n: number }>(`SELECT COUNT(*)::INT AS n FROM users u ${whereSql}`, params);
     params.push(limit, offset);
@@ -147,18 +149,22 @@ export async function listUsers(req: Request, res: Response) {
      LIMIT $${params.length - 1} OFFSET $${params.length}`,
         params
     );
-    const c = Object.fromEntries(counts.rows.map((r) => [r.status, r.n]));
+    const count = (match: (r: { role: string; status: string }) => boolean) =>
+        counts.rows.filter(match).reduce((s, r) => s + r.n, 0);
     res.json({
         items: rows.rows,
         total: total.rows[0].n,
         page,
         limit,
         counts: {
-            all: counts.rows.reduce((s, r) => s + r.n, 0),
-            pending: c.pending ?? 0,
-            active: c.active ?? 0,
-            deactivated: c.deactivated ?? 0,
-            rejected: c.rejected ?? 0,
+            all: count((r) => r.status !== 'rejected'),
+            student: count((r) => r.role === 'student' && r.status !== 'rejected'),
+            instructor: count((r) => r.role === 'instructor' && r.status !== 'rejected'),
+            admin: count((r) => r.role === 'admin' && r.status !== 'rejected'),
+            pending: count((r) => r.status === 'pending'),
+            active: count((r) => r.status === 'active'),
+            deactivated: count((r) => r.status === 'deactivated'),
+            rejected: count((r) => r.status === 'rejected'),
         },
     });
 }
@@ -362,17 +368,16 @@ export async function listCourses(req: Request, res: Response) {
         params.push(v);
         where.push(sql.split('?').join(`$${params.length}`));
     };
-    if (q) add('(c.title ILIKE ? OR c.code ILIKE ?)', `%${q}%`);
+    if (q) add('(c.title ILIKE ? OR c.code ILIKE ? OR u.full_name ILIKE ?)', `%${q}%`);
     if (category) add('c.category = ?', category);
     if (instructorId) add('c.instructor_id = ?', instructorId);
-    const countSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+    // Tab / stat-card counts cover all courses, whatever the current filters
     const counts = await query<{ status: string; n: number }>(
-        `SELECT c.status, COUNT(*)::INT AS n FROM courses c ${countSql} GROUP BY c.status`,
-        params
+        `SELECT status, COUNT(*)::INT AS n FROM courses GROUP BY status`
     );
     if (status) add('c.status::TEXT = ?', status === 'published' ? 'active' : status);
     const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const total = await query<{ n: number }>(`SELECT COUNT(*)::INT AS n FROM courses c ${whereSql}`, params);
+    const total = await query<{ n: number }>(`SELECT COUNT(*)::INT AS n FROM courses c LEFT JOIN users u ON u.id = c.instructor_id ${whereSql}`, params);
     params.push(limit, offset);
     const rows = await query(
         `SELECT ${COURSE_COLS},
@@ -408,13 +413,14 @@ export async function getCourse(req: Request, res: Response) {
     res.json(course);
 }
 
+function publishError(missing: string[]) {
+    const message = missing.includes('instructor') ? 'Assign an instructor before publishing' : 'The course is not ready to publish';
+    return Object.assign(new DomainError('PUBLISH_CHECKLIST_FAILED', message, 422), { details: { missing } });
+}
+
 async function validatePublishable(courseId: string) {
     const missing = (await publishChecklist(courseId)).filter((m) => m !== 'module_with_published_material');
-    if (missing.length > 0) {
-        throw Object.assign(new DomainError('PUBLISH_CHECKLIST_FAILED', 'The course is not ready to publish', 422), {
-            details: { missing },
-        });
-    }
+    if (missing.length > 0) throw publishError(missing);
 }
 
 /** POST /api/admin/courses — AD5 "New course" */
@@ -427,6 +433,8 @@ export async function createCourse(req: Request, res: Response) {
     assertDateOrder(input.startDate, input.endDate);
     const status = input.status ?? 'draft';
     if (status === 'archived') throw badRequest('A new course cannot be archived');
+    // Checked before the insert so a refused publish doesn't leave a draft behind
+    if (status === 'active' && !input.instructorId) throw publishError(['instructor']);
 
     const client = await getClient();
     let id: string;
@@ -437,17 +445,13 @@ export async function createCourse(req: Request, res: Response) {
             [input.title, input.code, input.capacity ?? 30, req.user!.id]
         );
         id = r.rows[0].id;
-        await updateCourse(id, { ...input, status: undefined }, client);
+        await updateCourse(id, { ...input, status }, client);
         await client.query('COMMIT');
     } catch (err) {
         await client.query('ROLLBACK');
         throw err;
     } finally {
         client.release();
-    }
-    if (status === 'active') {
-        await validatePublishable(id);
-        await updateCourse(id, { status: 'active' });
     }
     await audit(req.user!, 'course.created', { type: 'course', id, label: input.code });
     res.status(201).json(await getCourseDetails(id));
@@ -464,22 +468,26 @@ export async function updateCourseAdmin(req: Request, res: Response) {
         const n = await query<{ n: number }>(`SELECT COUNT(*)::INT AS n FROM enrollments WHERE course_id = $1`, [current.id]);
         if (input.capacity < n.rows[0].n) throw badRequest(`Capacity can't be below the ${n.rows[0].n} enrolled students`);
     }
+    // Check the status change first so a refused change doesn't save half of the form
     const newStatus = input.status;
     delete input.status;
-    await updateCourse(current.id, input);
-
-    if (newStatus && newStatus !== current.status) {
-        if (newStatus === 'archived') await archiveInternal(req.user!, current.id);
-        else {
-            if (newStatus === 'active') await validatePublishable(current.id);
-            await updateCourse(current.id, { status: newStatus });
-        }
+    const statusChanged = newStatus !== undefined && newStatus !== current.status;
+    if (statusChanged && newStatus === 'archived') await assertNoOpenAssessment(current.id);
+    if (statusChanged && newStatus === 'active') {
+        const after = { ...(await getCourseDetails(current.id)), ...input };
+        const missing: string[] = [];
+        if (!after.title) missing.push('title');
+        if (!after.description) missing.push('description');
+        if (!after.instructorId) missing.push('instructor');
+        if (missing.length > 0) throw publishError(missing);
     }
+    await updateCourse(current.id, { ...input, status: newStatus === 'archived' ? undefined : newStatus });
+    if (statusChanged && newStatus === 'archived') await archiveInternal(req.user!, current.id);
     await audit(req.user!, 'course.updated', { type: 'course', id: current.id, label: current.code ?? current.title });
     res.json({ course: await getCourseDetails(current.id), message: 'Course updated' });
 }
 
-async function archiveInternal(actor: AuthUser, courseId: string) {
+async function assertNoOpenAssessment(courseId: string) {
     const open = await query<{ title: string }>(
         `SELECT title FROM assessments_v
      WHERE course_id = $1 AND is_published AND (available_from IS NULL OR available_from <= NOW()) AND due_date >= NOW()
@@ -489,6 +497,10 @@ async function archiveInternal(actor: AuthUser, courseId: string) {
     if (open.rows[0]) {
         throw conflict(`Can't archive while "${open.rows[0].title}" is open`, 'ASSESSMENT_OPEN');
     }
+}
+
+async function archiveInternal(actor: AuthUser, courseId: string) {
+    await assertNoOpenAssessment(courseId);
     await updateCourse(courseId, { status: 'archived' });
     const c = await getCourseRow(courseId);
     await audit(actor, 'course.archived', { type: 'course', id: courseId, label: c.code ?? c.title });
@@ -557,11 +569,11 @@ export async function enroll(req: Request, res: Response) {
     if (ok.rows.length !== ids.length) {
         throw badRequest('Only active student accounts can be enrolled', 'INVALID_STUDENTS');
     }
-    const result = await enrollStudentsSafe(req.params.id, ids, req.user!.id); // locks the course row; 409 COURSE_FULL
+    const { enrolledIds, ...result } = await enrollStudentsSafe(req.params.id, ids, req.user!.id); // locks the course row; 409 COURSE_FULL
     const course = await seatInfo(req.params.id);
     if (result.enrolledCount > 0) {
         if (course.status === 'active') {
-            await notify(ids, { type: 'enrolled', title: `You were enrolled in ${course.code ?? course.title}`, link: `/student/courses/${course.id}` });
+            await notify(enrolledIds, { type: 'enrolled', title: `You were enrolled in ${course.code ?? course.title}`, link: `/student/courses/${course.id}` });
         }
         await audit(req.user!, 'enrollment.created', { type: 'course', id: course.id, label: course.code ?? course.title }, { count: result.enrolledCount });
     }

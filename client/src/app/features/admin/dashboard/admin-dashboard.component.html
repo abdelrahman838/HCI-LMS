@@ -1,0 +1,152 @@
+@if (error()) {
+  <div class="alert alert-danger" role="alert">
+    <app-icon name="alert-triangle" [size]="18" />
+    <div class="grow">{{ error() }}</div>
+    <button type="button" class="btn btn-secondary btn-sm" (click)="load()">Try again</button>
+  </div>
+}
+
+<div class="page">
+  <section class="stat-grid" aria-label="Platform statistics">
+    <app-stat-card icon="users" tone="violet" label="Total users" [value]="data()?.stats?.totalUsers ?? null" [delta]="data()?.stats?.totalUsersDelta ?? null" />
+    <app-stat-card icon="user-plus" tone="accent" label="Pending approvals" [value]="data()?.stats?.pendingApprovals ?? null" />
+    <app-stat-card icon="book" tone="violet" label="Active courses" [value]="data()?.stats?.activeCourses ?? null" />
+    <app-stat-card icon="user-check" tone="success" label="Enrollments" [value]="data()?.stats?.enrollments ?? null" [delta]="data()?.stats?.enrollmentsDelta ?? null" />
+  </section>
+
+  <div class="row row-a">
+    <!-- Pending approvals -->
+    <section class="card" aria-labelledby="pending-title">
+      <div class="card-head">
+        <div>
+          <h2 class="h3" id="pending-title">Pending approvals</h2>
+          <p class="text-s text-secondary">New accounts waiting for review</p>
+        </div>
+        <a routerLink="/admin/users" [queryParams]="{ status: 'pending' }" class="link">Review all</a>
+      </div>
+
+      @if (!data()) {
+        @for (i of [1, 2, 3]; track i) {
+          <div class="list-row"><span class="skeleton" style="width: 60%"></span></div>
+        }
+      } @else if (data()!.pendingUsers.length === 0) {
+        <div class="empty-state">
+          <p class="h4">All caught up</p>
+          <p>No accounts are waiting for approval.</p>
+        </div>
+      } @else {
+        <ul class="list" role="list">
+          @for (user of data()!.pendingUsers; track user.id) {
+            <li class="list-row">
+              <div class="cell-person grow">
+                <app-avatar [name]="user.name" />
+                <div class="min0">
+                  <p class="name">{{ user.name }}</p>
+                  <p class="sub">{{ user.email }}</p>
+                </div>
+              </div>
+              <app-badge [tone]="roles[user.role].tone">{{ roles[user.role].label }}</app-badge>
+              <span class="text-s text-tertiary when">{{ relativeTime(user.joinedAt) }}</span>
+              <div class="actions">
+                <button type="button" class="btn btn-primary btn-sm" [disabled]="isBusy(user.id)" (click)="approve(user)" [attr.aria-label]="'Approve ' + user.name">
+                  Approve
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" [disabled]="isBusy(user.id)" (click)="rejecting.set(user)" [attr.aria-label]="'Reject ' + user.name">
+                  Reject
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <!-- Users by role -->
+    <section class="card roles" aria-labelledby="roles-title">
+      <h2 class="h3" id="roles-title">Users by role</h2>
+      <div class="bars">
+        @for (bar of roleBars(); track bar.label) {
+          <a class="bar" routerLink="/admin/users" [queryParams]="{ role: bar.role }">
+            <div class="bar-label">
+              <span class="text-secondary">{{ bar.label }}</span>
+              <span class="text-strong">{{ bar.value.toLocaleString() }}</span>
+            </div>
+            <div class="track" role="progressbar" [attr.aria-label]="bar.label" [attr.aria-valuenow]="bar.rounded" aria-valuemin="0" aria-valuemax="100">
+              <div class="fill" [style.width.%]="bar.pct"></div>
+            </div>
+          </a>
+        } @empty {
+          <span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span>
+        }
+      </div>
+      <a routerLink="/admin/users" class="btn btn-secondary btn-block">Manage users</a>
+    </section>
+  </div>
+
+  <div class="row row-b">
+    <!-- Recent activity -->
+    <section class="card" aria-labelledby="activity-title">
+      <div class="card-head">
+        <h2 class="h3" id="activity-title">Recent activity</h2>
+      </div>
+      <ul class="list" role="list">
+        @for (item of data()?.recentActivity ?? []; track item.id) {
+          <li class="list-row">
+            <span class="act-icon" [class]="activityIcon[item.type].tone">
+              <app-icon [name]="activityIcon[item.type].icon" [size]="18" />
+            </span>
+            <p class="grow">{{ item.message }}</p>
+            <time class="text-s text-tertiary when" [attr.datetime]="item.createdAt">{{ relativeTime(item.createdAt) }}</time>
+          </li>
+        } @empty {
+          @if (data()) {
+            <li class="empty-state">No activity yet.</li>
+          } @else {
+            <li class="list-row"><span class="skeleton" style="width: 70%"></span></li>
+          }
+        }
+      </ul>
+    </section>
+
+    <!-- Courses needing attention -->
+    <section class="card" aria-labelledby="attention-title">
+      <div class="card-head">
+        <h2 class="h3" id="attention-title">Courses needing attention</h2>
+      </div>
+      <ul class="list" role="list">
+        @for (course of data()?.coursesNeedingAttention ?? []; track course.id) {
+          <li>
+            <a class="list-row attention" [routerLink]="['/admin/courses', course.id, 'edit']">
+              <div class="grow min0">
+                <p class="text-strong">{{ course.title }}</p>
+                <p class="text-s text-tertiary">{{ course.detail }}</p>
+              </div>
+              <app-badge [tone]="attention[course.reason].tone" [dot]="true">{{ attention[course.reason].label }}</app-badge>
+            </a>
+          </li>
+        } @empty {
+          @if (data()) {
+            <li class="empty-state">Every course looks healthy.</li>
+          } @else {
+            <li class="list-row"><span class="skeleton" style="width: 60%"></span></li>
+          }
+        }
+      </ul>
+    </section>
+  </div>
+</div>
+
+@if (rejecting(); as user) {
+  <app-confirm-dialog
+    [title]="'Reject ' + user.name + '?'"
+    message="The account will be marked as rejected and permanently deleted after 30 days. The applicant will be notified by email."
+    confirmLabel="Reject account"
+    busyLabel="Rejecting…"
+    tone="danger"
+    icon="user-x"
+    reasonLabel="Reason shared with the applicant"
+    [busy]="rejectBusy()"
+    (confirm)="confirmReject($event)"
+    (cancel)="rejecting.set(null)"
+  />
+}
