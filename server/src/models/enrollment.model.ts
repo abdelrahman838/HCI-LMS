@@ -44,7 +44,7 @@ export async function enrollStudentsSafe(
     courseId: string,
     studentIds: string[],
     adminId: string
-): Promise<{ enrolledCount: number; remainingSeats: number }> {
+): Promise<{ enrolledCount: number; remainingSeats: number; enrolledIds: string[] }> {
     const uniqueIds = Array.from(new Set(studentIds));
     if (uniqueIds.length === 0) {
         throw new DomainError('NO_STUDENTS', 'Select at least one student to enroll', 400);
@@ -104,6 +104,7 @@ export async function enrollStudentsSafe(
         return {
             enrolledCount: newStudentIds.length,
             remainingSeats: remainingSeats - newStudentIds.length,
+            enrolledIds: newStudentIds,
         };
     } catch (err) {
         await client.query('ROLLBACK');
