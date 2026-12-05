@@ -1,0 +1,30 @@
+.top-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.back-link { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--text-secondary); }
+.back-link:hover { color: var(--text-brand); }
+
+.grow { flex: 1; min-width: 0; }
+.min0 { min-width: 0; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.summary-card { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.grade-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.work-card, .grade-card { display: flex; flex-direction: column; gap: 16px; }
+.form { display: flex; flex-direction: column; gap: 16px; }
+
+.comment-box { padding: 12px 14px; border-radius: var(--radius-md); background: var(--bg-subtle); display: flex; flex-direction: column; gap: 4px; }
+.file-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.file-item { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--border-default); border-radius: var(--radius-md); }
+
+.quiz-answers { display: flex; flex-direction: column; gap: 14px; }
+.q-block { padding: 14px; border: 1px solid var(--border-default); border-radius: var(--radius-md); display: flex; flex-direction: column; gap: 8px; }
+.q-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.answer-box { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg-subtle); white-space: pre-wrap; }
+.q-score-row { display: flex; align-items: center; gap: 10px; }
+.pts-input { width: 88px; }
+
+.rubric-box { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-subtle); }
+.rubric-line { display: flex; align-items: center; gap: 12px; }
+.score-input-wrap { display: flex; align-items: center; gap: 6px; }
+.actions-col { display: flex; flex-direction: column; gap: 10px; }
+
+@media (max-width: 1024px) { .grade-grid { grid-template-columns: 1fr; } }
