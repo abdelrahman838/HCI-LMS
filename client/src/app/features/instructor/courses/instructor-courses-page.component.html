@@ -1,0 +1,133 @@
+<div class="page">
+  <section class="stat-grid" aria-label="Your course statistics">
+    <app-stat-card icon="book" tone="violet" label="Total courses" [value]="counts()?.all ?? null" />
+    <app-stat-card icon="check-circle" tone="success" label="Published" [value]="counts()?.published ?? null" />
+    <app-stat-card icon="pencil" tone="accent" label="Drafts" [value]="counts()?.draft ?? null" />
+    <app-stat-card icon="archive" tone="violet" label="Archived" [value]="counts()?.archived ?? null" />
+  </section>
+
+  <div class="toolbar">
+    <div class="segmented" role="group" aria-label="Filter by status">
+      @for (seg of segments; track seg.label) {
+        <button type="button" [class.active]="filters().status === seg.status" [attr.aria-pressed]="filters().status === seg.status" (click)="setParams({ status: seg.status, page: 1 })">
+          {{ seg.label }}
+          @if (counts(); as c) {
+            ({{ c[seg.count] }})
+          }
+        </button>
+      }
+    </div>
+
+    <span class="spacer"></span>
+
+    <div class="search-input search">
+      <app-icon name="search" [size]="18" />
+      <label class="sr-only" for="inst-course-search">Search courses</label>
+      <input id="inst-course-search" class="input input-sm" type="search" placeholder="Search title or code" [value]="searchText()" (input)="onSearch($any($event.target).value)" />
+    </div>
+
+    @if (hasFilters()) {
+      <button type="button" class="btn btn-ghost" (click)="clearFilters()">Clear</button>
+    }
+
+    <button type="button" class="btn btn-primary" (click)="addCourse()">
+      <app-icon name="plus" [size]="18" /> New course
+    </button>
+  </div>
+
+  <div class="table-card">
+    @if (error()) {
+      <div class="empty-state" role="alert">
+        <p class="h4">Could not load courses</p>
+        <p>{{ error() }}</p>
+      </div>
+    } @else {
+      <div class="table-scroll" [class.is-loading]="loading()">
+        <table class="table" [attr.aria-busy]="loading()">
+          <caption class="sr-only">Instructor courses</caption>
+          <thead>
+            <tr>
+              <th scope="col">Course</th>
+              <th scope="col">Category</th>
+              <th scope="col">Schedule</th>
+              <th scope="col">Content</th>
+              <th scope="col">Students</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="col-actions"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading() && !courses().length) {
+              @for (i of [1, 2, 3, 4]; track i) {
+                <tr>
+                  <td><span class="skeleton" style="width: 220px"></span></td>
+                  <td><span class="skeleton" style="width: 100px"></span></td>
+                  <td><span class="skeleton" style="width: 110px"></span></td>
+                  <td><span class="skeleton" style="width: 110px"></span></td>
+                  <td><span class="skeleton" style="width: 70px"></span></td>
+                  <td><span class="skeleton" style="width: 70px"></span></td>
+                  <td></td>
+                </tr>
+              }
+            } @else {
+              @for (c of courses(); track c.id) {
+                <tr>
+                  <td>
+                    <div class="cell-person">
+                      <app-course-cover [seed]="c.id" [url]="c.coverImageUrl" />
+                      <div class="course-title-cell">
+                        <a class="name course-link" [routerLink]="['/instructor/courses', c.id]">{{ c.title }}</a>
+                        <span class="sub">{{ c.code || 'No code yet' }}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{{ c.category || '—' }}</td>
+                  <td class="text-secondary">{{ dateRange(c.startDate, c.endDate) }}</td>
+                  <td class="text-secondary">{{ c.moduleCount }} modules · {{ c.materialCount }} items</td>
+                  <td>{{ plural(c.enrolledCount, 'student') }}</td>
+                  <td><app-badge [tone]="statusBadge[c.status].tone" [dot]="true">{{ statusBadge[c.status].label }}</app-badge></td>
+                  <td class="col-actions">
+                    <div class="row-actions">
+                      <a [routerLink]="['/instructor/courses', c.id]" class="btn btn-secondary btn-sm">Open</a>
+                      <app-menu [items]="menuItems(c)" [label]="'Actions for ' + c.title" />
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7">
+                    <div class="empty-state">
+                      <p class="h4">No courses found</p>
+                      <p>{{ hasFilters() ? 'Try clearing the search or status filter.' : 'Create your first course to get started.' }}</p>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (total() > 0) {
+        <div class="table-footer">
+          <app-pagination [page]="filters().page" [limit]="limit" [total]="total()" (pageChange)="setParams({ page: $event })" />
+        </div>
+      }
+    }
+  </div>
+</div>
+
+@if (unpublishing(); as u) {
+  <app-confirm-dialog
+    title="Unpublish course?"
+    [message]="u.enrolledCount + ' enrolled students will lose access to this course until you publish it again.'"
+    confirmLabel="Unpublish"
+    tone="warning"
+    icon="alert-triangle"
+    [busy]="busy()"
+    (cancel)="unpublishing.set(null)"
+    (confirm)="unpublish(u.course, true)"
+  />
+}
+
+<router-outlet />
