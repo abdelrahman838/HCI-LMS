@@ -1,0 +1,72 @@
+<a class="skip-link" href="#main-content">Skip to content</a>
+
+<div class="shell">
+  @if (sidebarOpen()) {
+    <button class="scrim" type="button" aria-label="Close navigation" (click)="sidebarOpen.set(false)"></button>
+  }
+
+  <aside class="sidebar" [class.open]="sidebarOpen()" aria-label="Student navigation">
+    <a routerLink="/student" class="logo" aria-label="Edura student home">
+      <span class="logo-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span class="logo-text">Edura</span>
+    </a>
+
+    <nav class="nav" aria-label="Main navigation">
+      <p class="overline group">Learning</p>
+      @for (link of menu; track link.route) {
+        <a
+          class="nav-item"
+          [routerLink]="link.route"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: !!link.exact }"
+          #rla="routerLinkActive"
+          [attr.aria-current]="rla.isActive ? 'page' : null"
+        >
+          <app-icon [name]="link.icon" />
+          <span class="label">{{ link.label }}</span>
+        </a>
+      }
+      <p class="overline group">Account</p>
+      <button type="button" class="nav-item" (click)="logout()">
+        <app-icon name="log-out" /><span class="label">Log out</span>
+      </button>
+    </nav>
+
+    <div class="help-card">
+      <p class="h4">Keep learning</p>
+      <p class="text-s">Pick up where you left off and keep your course progress moving.</p>
+      <a routerLink="/student/courses" class="btn btn-secondary btn-sm">View my courses</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="icon-btn menu-btn" aria-label="Open navigation" (click)="sidebarOpen.set(true)">
+        <app-icon name="menu" />
+      </button>
+      <div class="titles">
+        <nav class="crumbs text-s" aria-label="Breadcrumb">
+          @for (crumb of crumbs(); track $index; let last = $last) {
+            <span>{{ crumb }}</span>@if (!last) {<span aria-hidden="true"> / </span>}
+          }
+        </nav>
+        <h1 class="h1">{{ title() }}</h1>
+      </div>
+      @if (session.user(); as me) {
+        <div class="me">
+          <app-avatar [name]="me.name" />
+          <div class="me-text">
+            <p class="text-strong">{{ me.name }}</p>
+            <p class="text-s text-secondary">{{ me.roleLabel }}</p>
+          </div>
+        </div>
+      }
+    </header>
+
+    <main id="main-content" class="content" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<app-toast-container />
