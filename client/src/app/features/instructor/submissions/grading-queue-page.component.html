@@ -1,0 +1,136 @@
+<div class="page">
+  <div class="toolbar">
+    <div class="segmented" role="group" aria-label="Filter submissions by grading status">
+      <button type="button" [class.active]="filters().status === 'needs_grading'" (click)="setParams({ status: 'needs_grading', page: 1 })">
+        Needs grading ({{ counts().needsGrading }})
+      </button>
+      <button type="button" [class.active]="filters().status === 'graded'" (click)="setParams({ status: 'graded', page: 1 })">
+        Graded ({{ counts().graded }})
+      </button>
+      <button type="button" [class.active]="filters().status === 'all'" (click)="setParams({ status: 'all', page: 1 })">
+        All ({{ counts().all }})
+      </button>
+    </div>
+
+    <span class="spacer"></span>
+
+    <div class="search-input search">
+      <app-icon name="search" [size]="18" />
+      <label class="sr-only" for="sub-search">Search submissions</label>
+      <input id="sub-search" class="input input-sm" type="search" placeholder="Search student or assessment" [value]="searchText()" (input)="onSearch($any($event.target).value)" />
+    </div>
+
+    <label class="sr-only" for="sub-course">Filter by course</label>
+    <select id="sub-course" class="select select-sm filter" [value]="filters().courseId" (change)="setParams({ courseId: $any($event.target).value, assessmentId: '', page: 1 })">
+      <option value="">All courses</option>
+      @for (c of courses(); track c.id) {
+        <option [value]="c.id">{{ c.code ? c.code + ' · ' : '' }}{{ c.title }}</option>
+      }
+    </select>
+  </div>
+
+  @if (selected().size > 0) {
+    <div class="bulk-bar" role="region" aria-label="Bulk submission actions">
+      <input type="checkbox" class="checkbox" checked aria-label="Clear selection" (change)="selected.set(new Set())" />
+      <span class="text-strong">{{ selected().size }} selected</span>
+      <span class="spacer"></span>
+      <button type="button" class="btn btn-secondary btn-sm" [disabled]="!downloadableIds().length || bulkBusy()" (click)="downloadSelected()">
+        <app-icon name="download" [size]="16" /> Download ZIP ({{ downloadableIds().length }})
+      </button>
+      <button type="button" class="btn btn-primary btn-sm" [disabled]="!releasableIds().length || bulkBusy()" (click)="releaseSelected()">
+        <app-icon name="send" [size]="16" /> Release grades ({{ releasableIds().length }})
+      </button>
+    </div>
+  }
+
+  <div class="table-card">
+    @if (error()) {
+      <div class="empty-state" role="alert">
+        <p class="h4">Could not load submissions</p>
+        <p>{{ error() }}</p>
+      </div>
+    } @else {
+      <div class="table-scroll" [class.is-loading]="loading()">
+        <table class="table" [attr.aria-busy]="loading()">
+          <caption class="sr-only">Student submissions</caption>
+          <thead>
+            <tr>
+              <th class="col-check" scope="col">
+                <input type="checkbox" class="checkbox" aria-label="Select all" [checked]="allSelected()" [indeterminate]="someSelected()" [disabled]="!items().length" (change)="toggleAll()" />
+              </th>
+              <th scope="col">Student</th>
+              <th scope="col">Assessment</th>
+              <th scope="col">Submitted</th>
+              <th scope="col">Score</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="col-actions"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items(); track item.id) {
+              <tr [class.selected]="selected().has(item.id)">
+                <td class="col-check">
+                  <input type="checkbox" class="checkbox" [checked]="selected().has(item.id)" (change)="toggleRow(item.id)" [attr.aria-label]="'Select ' + item.studentName" />
+                </td>
+                <td>
+                  <div class="cell-person">
+                    <app-avatar [name]="item.studentName" [size]="36" />
+                    <div>
+                      <p class="name">{{ item.studentName }}</p>
+                      <p class="sub">{{ item.studentEmail || '—' }}</p>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <p class="text-strong">{{ item.assessmentTitle }}</p>
+                  <p class="text-s text-tertiary">{{ item.courseCode || item.courseTitle }} · {{ item.type === 'quiz' ? 'Quiz' : 'Assignment' }} · Attempt {{ item.attempt }}</p>
+                </td>
+                <td>
+                  <span>{{ item.submittedAt | relativeTime }}</span>
+                  @if (item.isLate) {
+                    <app-badge tone="danger" style="margin-left: 6px">Late</app-badge>
+                  }
+                </td>
+                <td>
+                  @if (item.score !== null) {
+                    <span class="text-strong">{{ item.score }}</span> / {{ item.maxScore }}
+                  } @else {
+                    <span class="text-tertiary">— / {{ item.maxScore }}</span>
+                  }
+                </td>
+                <td>
+                  <div class="status-cell">
+                    <app-badge [tone]="statusBadge[item.status].tone" [dot]="true">{{ statusBadge[item.status].label }}</app-badge>
+                    @if (item.status === 'graded') {
+                      <span class="text-s text-tertiary">{{ item.isReleased ? 'Released' : 'Hidden' }}</span>
+                    }
+                  </div>
+                </td>
+                <td class="col-actions">
+                  <a [routerLink]="['/instructor/submissions', item.id]" [queryParams]="{ courseId: filters().courseId || null, assessmentId: filters().assessmentId || null }" class="btn btn-sm" [class.btn-primary]="item.status === 'needs_grading'" [class.btn-secondary]="item.status === 'graded'">
+                    {{ item.status === 'needs_grading' ? 'Grade' : 'Review' }}
+                  </a>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7">
+                  <div class="empty-state">
+                    <p class="h4">No submissions found</p>
+                    <p>Submissions matching your filter will appear here.</p>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (total() > 0) {
+        <div class="table-footer">
+          <app-pagination [page]="filters().page" [limit]="limit" [total]="total()" (pageChange)="setParams({ page: $event })" />
+        </div>
+      }
+    }
+  </div>
+</div>
