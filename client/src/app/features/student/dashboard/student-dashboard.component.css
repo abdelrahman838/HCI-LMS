@@ -1,0 +1,29 @@
+.page { display: flex; flex-direction: column; gap: 24px; }
+.grow { flex: 1; min-width: 0; }
+.min0 { min-width: 0; }
+.truncate { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.alert { display: flex; align-items: center; gap: 12px; }
+.welcome { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 28px; background: linear-gradient(110deg, #fff 60%, var(--brand-primary-subtle)); }
+.welcome > div { display: flex; flex-direction: column; gap: 8px; }
+.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.stat { display: flex; flex-direction: column; gap: 8px; }
+.stat strong { font-family: var(--font-display); font-size: 26px; line-height: 32px; }
+.stat a, .link { font-size: 12px; font-weight: 600; }
+.columns { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr); gap: 24px; align-items: start; }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 12px; }
+.card-head > div { display: flex; flex-direction: column; gap: 4px; }
+.list { list-style: none; padding: 0; margin: 0; }
+.course-row, .deadline-row, .grade-row { display: flex; align-items: center; gap: 14px; padding: 16px 0; border-top: 1px solid var(--border-default); }
+.course-mark { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--brand-primary-subtle); color: var(--brand-primary); font-weight: 700; }
+.course-title { display: block; color: var(--text-primary); font-weight: 600; }
+.course-title:hover { color: var(--text-brand); }
+.track { height: 6px; margin-top: 9px; border-radius: 4px; overflow: hidden; background: var(--border-default); }
+.fill { display: block; height: 100%; border-radius: inherit; background: var(--brand-primary); }
+.percent { font-weight: 600; }
+.pill { padding: 4px 9px; border-radius: var(--radius-pill); color: var(--brand-primary); background: var(--brand-primary-subtle); font-size: 12px; text-transform: capitalize; }
+.pill.overdue { color: var(--status-danger); background: var(--status-danger-subtle); }
+.grade-row strong { margin-left: auto; white-space: nowrap; }
+.skeleton-card { min-height: 100px; display: flex; flex-direction: column; gap: 18px; }
+.skeleton-card .skeleton { height: 16px; }
+@media (max-width: 1000px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } .columns { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .welcome { align-items: flex-start; flex-direction: column; padding: 20px; } .stat-grid { grid-template-columns: 1fr 1fr; gap: 10px; } .stat { padding: 14px; } .course-row { gap: 10px; } }

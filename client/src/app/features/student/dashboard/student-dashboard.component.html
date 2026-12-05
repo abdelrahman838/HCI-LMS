@@ -1,0 +1,91 @@
+<div class="page">
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">
+      <p class="grow">{{ error() }}</p>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="load()">Try again</button>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="stat-grid" aria-label="Loading student overview">
+      @for (i of [1, 2, 3, 4]; track i) { <div class="card skeleton-card"><span class="skeleton"></span><span class="skeleton"></span></div> }
+    </div>
+    <div class="card skeleton-card"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>
+  } @else {
+    @if (data(); as d) {
+    <section class="welcome card">
+      <div>
+        <p class="overline">Your learning at a glance</p>
+        <h2 class="h3">Welcome back</h2>
+        <p class="text-secondary">Continue a course, check upcoming work, and keep building your progress.</p>
+      </div>
+      <a routerLink="/student/courses" class="btn btn-primary">Go to my courses</a>
+    </section>
+
+    <section class="stat-grid" aria-label="Learning statistics">
+      <article class="card stat"><span class="text-s text-secondary">Enrolled courses</span><strong>{{ d.stats.enrolledCourses }}</strong><a routerLink="/student/courses">View courses</a></article>
+      <article class="card stat"><span class="text-s text-secondary">Due this week</span><strong>{{ d.stats.dueThisWeek }}</strong><a routerLink="/student/assessments">View assessments</a></article>
+      <article class="card stat"><span class="text-s text-secondary">Average grade</span><strong>{{ d.stats.averageGrade === null ? '—' : (d.stats.averageGrade + '%') }}</strong><span class="text-s text-secondary">{{ d.stats.averageLetter ?? 'No grades yet' }}</span></article>
+      <article class="card stat"><span class="text-s text-secondary">Materials completed</span><strong>{{ d.semesterProgress.completedMaterials }} / {{ d.semesterProgress.totalMaterials }}</strong><a routerLink="/student/progress">Track progress</a></article>
+    </section>
+
+    <div class="columns">
+      <section class="card" aria-labelledby="continue-title">
+        <div class="card-head">
+          <div><h2 class="h3" id="continue-title">Continue learning</h2><p class="text-s text-secondary">Pick up where you left off</p></div>
+          <a routerLink="/student/courses" class="link">All courses</a>
+        </div>
+        @if (d.continueLearning.length) {
+          <ul class="list">
+            @for (course of d.continueLearning; track course.courseId) {
+              <li class="course-row">
+                <div class="course-mark">{{ (course.code || course.title).slice(0, 2) }}</div>
+                <div class="grow min0">
+                  <a class="course-title" [routerLink]="['/student/courses', course.courseId]">{{ course.title }}</a>
+                  <p class="text-s text-secondary">{{ course.code || 'Course' }} · {{ course.instructorName || 'Instructor' }}</p>
+                  @if (course.lastMaterial) { <p class="text-s text-tertiary">Last opened: {{ course.lastMaterial.title }}</p> }
+                  <div class="track" role="progressbar" [attr.aria-label]="course.title + ' completion'" [attr.aria-valuenow]="course.progressPct" aria-valuemin="0" aria-valuemax="100">
+                    <span class="fill" [style.width.%]="course.progressPct"></span>
+                  </div>
+                </div>
+                <span class="percent">{{ course.progressPct }}%</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="empty-state"><p class="h4">No courses to continue yet</p><p>Once you are enrolled in a published course, it will appear here.</p></div>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="deadlines-title">
+        <div class="card-head"><div><h2 class="h3" id="deadlines-title">Upcoming work</h2><p class="text-s text-secondary">Deadlines around now</p></div><a routerLink="/student/assessments" class="link">All assessments</a></div>
+        @if (d.deadlines.length) {
+          <ul class="list">
+            @for (item of d.deadlines; track item.id) {
+              <li class="deadline-row">
+                <div class="grow min0"><p class="text-strong truncate">{{ item.title }}</p><p class="text-s text-secondary">{{ item.courseCode || item.courseTitle }} · due {{ dueLabel(item.dueDate) }}</p></div>
+                <span class="pill" [class.overdue]="item.urgency === 'overdue'">{{ item.urgency === 'overdue' ? 'Overdue' : item.type }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="empty-state"><p class="h4">All caught up</p><p>No upcoming assessments need attention.</p></div>
+        }
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="grades-title">
+      <div class="card-head"><div><h2 class="h3" id="grades-title">Recent grades</h2><p class="text-s text-secondary">Results released by your instructors</p></div><a routerLink="/student/progress" class="link">View progress</a></div>
+      @if (d.recentGrades.length) {
+        <ul class="list grade-list">
+          @for (grade of d.recentGrades; track grade.id) {
+            <li class="grade-row"><div class="grow min0"><p class="text-strong">{{ grade.title }}</p><p class="text-s text-secondary">{{ grade.courseCode || grade.courseTitle }}</p></div><strong>{{ grade.score }} / {{ grade.maxScore }}</strong><span class="text-s text-secondary">{{ grade.percentage }}%</span></li>
+          }
+        </ul>
+      } @else {
+        <div class="empty-state"><p class="h4">No grades released yet</p><p>Your submitted work and released results will show here.</p></div>
+      }
+    </section>
+    }
+  }
+</div>
