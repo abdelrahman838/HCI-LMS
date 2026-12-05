@@ -1,0 +1,183 @@
+<div class="page">
+  <div class="toolbar">
+    <label class="field-label" for="prog-course">Course</label>
+    <select id="prog-course" class="select select-sm course-select" [value]="selectedCourseId()" (change)="selectCourse($any($event.target).value)">
+      @for (c of courses(); track c.id) {
+        <option [value]="c.id">{{ c.code ? c.code + ' · ' : '' }}{{ c.title }}</option>
+      }
+    </select>
+    <span class="spacer"></span>
+    <button type="button" class="btn btn-secondary" [disabled]="exporting() || !selectedCourseId()" (click)="exportCsv()">
+      <app-icon name="download" [size]="16" /> {{ exporting() ? 'Exporting…' : 'Export CSV' }}
+    </button>
+  </div>
+
+  @if (!courses().length && !loading()) {
+    <section class="card empty-state">
+      <p class="h4">No courses yet</p>
+      <p>Create and publish a course to monitor student completion and grades.</p>
+    </section>
+  } @else if (error()) {
+    <div class="alert alert-danger" role="alert">
+      <app-icon name="alert-triangle" [size]="18" />
+      <div>{{ error() }}</div>
+    </div>
+  } @else {
+    <section class="stat-grid" aria-label="Course cohort statistics">
+      <app-stat-card icon="users" tone="violet" label="Enrolled students" [value]="data()?.stats?.enrolled ?? null" />
+      <app-stat-card icon="trending-up" tone="brand" label="Avg. completion (%)" [value]="data()?.stats?.avgProgress ?? null" />
+      <app-stat-card icon="check-circle" tone="success" label="Avg. grade (%)" [value]="data()?.stats?.avgGrade ?? null" />
+      <app-stat-card icon="alert-triangle" tone="accent" label="At risk / inactive" [value]="atRiskTotal()" />
+    </section>
+
+    <div class="overview-grid">
+      <section class="card">
+        <h2 class="h3">Module completion</h2>
+        <div class="bars">
+          @for (m of data()?.moduleCompletion ?? []; track m.moduleId) {
+            <div class="bar">
+              <div class="bar-label text-s">
+                <span class="text-strong">{{ m.title }}</span>
+                <span class="text-secondary">{{ m.completionPct }}%</span>
+              </div>
+              <div class="track"><div class="fill" [appProgressFill]="m.completionPct" [progressTone]="progressTone(m.completionPct)"></div></div>
+            </div>
+          } @empty {
+            <p class="text-s text-tertiary">No modules configured for this course.</p>
+          }
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="h3">Grade distribution</h2>
+        <div class="bars">
+          @for (b of data()?.gradeDistribution ?? []; track b.letter) {
+            <div class="bar">
+              <div class="bar-label text-s">
+                <span class="text-strong">{{ b.letter }}</span>
+                <span class="text-secondary">{{ b.count }} students</span>
+              </div>
+              <div class="track"><div class="fill" [appProgressFill]="(b.count / maxGradeBucket()) * 100"></div></div>
+            </div>
+          }
+        </div>
+      </section>
+    </div>
+
+    <div class="toolbar">
+      <div class="segmented" role="group" aria-label="Filter students by engagement">
+        @for (seg of segments; track seg.value) {
+          <button type="button" [class.active]="filters().segment === seg.value" (click)="setParams({ segment: seg.value, page: 1 })">
+            {{ seg.label }}
+          </button>
+        }
+      </div>
+
+      <span class="spacer"></span>
+
+      <div class="search-input search">
+        <app-icon name="search" [size]="18" />
+        <label class="sr-only" for="prog-search">Search students</label>
+        <input id="prog-search" class="input input-sm" type="search" placeholder="Search student name or email" [value]="searchText()" (input)="onSearch($any($event.target).value)" />
+      </div>
+
+      <label class="sr-only" for="prog-sort">Sort students</label>
+      <select id="prog-sort" class="select select-sm sort-select" [value]="filters().sort" (change)="setParams({ sort: $any($event.target).value, page: 1 })">
+        <option value="name">Sort: Name</option>
+        <option value="progress">Sort: Completion</option>
+        <option value="grade">Sort: Grade</option>
+        <option value="last_active">Sort: Last active</option>
+        <option value="status">Sort: Risk status</option>
+      </select>
+    </div>
+
+    <div class="table-card">
+      <div class="table-scroll" [class.is-loading]="loading()">
+        <table class="table" [attr.aria-busy]="loading()">
+          <caption class="sr-only">Enrolled student progress</caption>
+          <thead>
+            <tr>
+              <th scope="col">Student</th>
+              <th scope="col">Completion</th>
+              <th scope="col">Assessments</th>
+              <th scope="col">Grade average</th>
+              <th scope="col">Last active</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="col-actions"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of data()?.students ?? []; track s.studentId) {
+              <tr>
+                <td>
+                  <div class="cell-person">
+                    <app-avatar [name]="s.fullName" [size]="36" />
+                    <div>
+                      <p class="name">{{ s.fullName }}</p>
+                      <p class="sub">{{ s.email }}</p>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="completion-cell">
+                    <div class="completion-top">
+                      <span class="text-strong">{{ s.progressPct }}%</span>
+                      <span class="text-s text-tertiary">{{ s.completedMaterials }}/{{ s.totalMaterials }}</span>
+                    </div>
+                    <div class="track small">
+                      <div class="fill" [appProgressFill]="s.progressPct" [progressTone]="progressTone(s.progressPct)"></div>
+                    </div>
+                  </div>
+                </td>
+                <td class="text-secondary">
+                  <span class="text-strong">{{ s.submittedCount }}</span> submitted ·
+                  <span [class.text-danger]="s.missingCount > 0">{{ s.missingCount }} pending/missing</span>
+                </td>
+                <td>
+                  @if (s.gradePct !== null) {
+                    <span class="text-strong">{{ s.gradePct | number: '1.0-1' }}%</span>
+                    @if (s.letter) {
+                      <app-badge tone="violet" style="margin-left: 6px">{{ s.letter }}</app-badge>
+                    }
+                  } @else {
+                    <span class="text-tertiary">No grades</span>
+                  }
+                </td>
+                <td class="text-secondary">{{ s.lastActiveAt | relativeTime: 'active' }}</td>
+                <td>
+                  <app-badge [tone]="statusBadge[s.status].tone" [dot]="true">{{ statusBadge[s.status].label }}</app-badge>
+                </td>
+                <td class="col-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="selectedStudentId.set(s.studentId)">Details</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7">
+                  <div class="empty-state">
+                    <p class="h4">No students match</p>
+                    <p>Try clearing the segment or search filter.</p>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if ((data()?.total ?? 0) > 0) {
+        <div class="table-footer">
+          <app-pagination [page]="filters().page" [limit]="limit" [total]="data()!.total" (pageChange)="setParams({ page: $event })" />
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (selectedStudentId() && selectedCourseId()) {
+  <app-student-progress-drawer
+    [courseId]="selectedCourseId()"
+    [studentId]="selectedStudentId()!"
+    (closed)="selectedStudentId.set(null)"
+  />
+}
