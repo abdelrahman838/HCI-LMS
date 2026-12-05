@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { adminGuard, guestGuard, instructorGuard } from './core/guards/auth.guards';
+import { adminGuard, guestGuard, instructorGuard, studentGuard } from './core/guards/auth.guards';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
@@ -19,6 +19,43 @@ export const routes: Routes = [
     path: 'pending',
     title: 'Pending approval · Edura',
     loadComponent: () => import('./features/auth/pending/pending.component').then((m) => m.PendingComponent),
+  },
+  {
+    path: 'student',
+    canActivate: [studentGuard],
+    loadComponent: () => import('./layout/student-layout/student-layout.component').then((m) => m.StudentLayoutComponent),
+    children: [
+      {
+        path: '',
+        title: 'Student overview · Edura',
+        data: { title: 'My learning' },
+        loadComponent: () => import('./features/student/dashboard/student-dashboard.component').then((m) => m.StudentDashboardComponent),
+      },
+      {
+        path: 'courses',
+        title: 'My courses · Edura',
+        data: { title: 'My courses', crumb: 'My Courses' },
+        loadComponent: () => import('./features/student/courses/student-courses-page.component').then((m) => m.StudentCoursesPageComponent),
+      },
+      {
+        path: 'courses/:courseId',
+        title: 'Course materials · Edura',
+        data: { title: 'Course materials', crumb: 'Course Materials' },
+        loadComponent: () => import('./features/student/course-detail/student-course-detail.component').then((m) => m.StudentCourseDetailComponent),
+      },
+      {
+        path: 'assessments',
+        title: 'Assessments · Edura',
+        data: { title: 'Assessments', crumb: 'Assessments' },
+        loadComponent: () => import('./features/student/assessments/student-assessments-page.component').then((m) => m.StudentAssessmentsPageComponent),
+      },
+      {
+        path: 'progress',
+        title: 'My progress · Edura',
+        data: { title: 'My progress', crumb: 'My Progress' },
+        loadComponent: () => import('./features/student/progress/student-progress-page.component').then((m) => m.StudentProgressPageComponent),
+      },
+    ],
   },
   {
     path: 'admin',
