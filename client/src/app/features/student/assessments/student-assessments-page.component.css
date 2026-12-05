@@ -1,0 +1,42 @@
+.page { display: flex; flex-direction: column; gap: 20px; }
+.grow { flex: 1; min-width: 0; }
+.min0 { min-width: 0; }
+.alert, .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.toolbar > div { display: flex; flex-direction: column; gap: 5px; }
+.filter { width: 190px; height: 40px; }
+.columns { display: grid; grid-template-columns: minmax(300px, 0.9fr) minmax(0, 1.4fr); gap: 20px; align-items: start; }
+.list-card { padding: 8px; }
+.assessment-row { display: flex; align-items: center; width: 100%; gap: 12px; padding: 14px 10px; text-align: left; border: 0; border-bottom: 1px solid var(--border-default); background: transparent; cursor: pointer; }
+.assessment-row:last-child { border-bottom: 0; }
+.assessment-row:hover, .assessment-row.selected { background: var(--brand-primary-subtle); border-radius: var(--radius-sm); }
+.assessment-row strong, .assessment-row small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.assessment-row small { margin-top: 4px; color: var(--text-secondary); font-size: 12px; }
+.type-mark { display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 32px; border-radius: 9px; color: var(--brand-primary); background: var(--brand-primary-subtle); font-weight: 700; }
+.type-mark.quiz { color: var(--violet-700); background: var(--brand-secondary-subtle); }
+.status { color: var(--text-tertiary); font-size: 11px; text-transform: capitalize; white-space: nowrap; }
+.status-good { color: var(--green-700); }
+.detail { min-height: 340px; display: flex; flex-direction: column; gap: 14px; }
+.description { white-space: pre-wrap; line-height: 1.7; color: var(--text-secondary); }
+.submission, .assignment-form, .result { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-subtle); }
+.assignment-form { background: var(--bg-surface); }
+.file-picker { position: relative; display: inline-flex; cursor: pointer; }
+.file-picker input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.file-row { display: flex; align-items: center; width: 100%; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--border-default); }
+.field-label { font-weight: 600; }
+.comment { min-height: 80px; resize: vertical; }
+.integrity { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.grade { color: var(--green-700); font-size: 18px; font-weight: 700; }
+.grade span { color: var(--text-secondary); font-size: 13px; font-weight: 400; }
+.pill { padding: 4px 10px; border-radius: var(--radius-pill); color: var(--status-warning-text); background: var(--status-warning-subtle); font-size: 12px; }
+.text-danger { color: var(--status-danger); }
+.quiz { display: flex; flex-direction: column; gap: 18px; }
+.timer { align-self: flex-end; padding: 6px 10px; border-radius: var(--radius-pill); color: var(--status-warning-text); background: var(--status-warning-subtle); font-weight: 600; font-variant-numeric: tabular-nums; }
+.question { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 16px; border: 1px solid var(--border-default); border-radius: var(--radius-md); }
+.question legend { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 0 0 10px; }
+.question legend small { color: var(--text-secondary); white-space: nowrap; }
+.option { display: flex; align-items: flex-start; gap: 8px; padding: 8px; border-radius: var(--radius-sm); }
+.option:hover { background: var(--bg-subtle); }
+.empty-state { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 12px; text-align: center; color: var(--text-secondary); }
+.loading { min-height: 130px; display: flex; flex-direction: column; justify-content: space-around; }
+@media (max-width: 900px) { .columns { grid-template-columns: 1fr; } }
+@media (max-width: 620px) { .toolbar { align-items: stretch; flex-direction: column; } .filter { width: 100%; } .assessment-row { gap: 8px; padding-inline: 5px; } .status { white-space: normal; text-align: right; } }

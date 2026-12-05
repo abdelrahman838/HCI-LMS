@@ -1,0 +1,114 @@
+<div class="page">
+  @if (error()) { <div class="alert alert-danger" role="alert"><span class="grow">{{ error() }}</span><button class="btn btn-secondary btn-sm" type="button" (click)="load()">Try again</button></div> }
+
+  <section class="card toolbar">
+    <div><h2 class="h3">Assessments</h2><p class="text-secondary">Assignments, quizzes, due dates, submissions, and released results.</p></div>
+    <label class="sr-only" for="assessment-filter">Filter assessments</label>
+    <select id="assessment-filter" class="input filter" [value]="filter()" (change)="setFilter($any($event.target).value)">
+      <option value="to_do">To do</option>
+      <option value="submitted">Submitted</option>
+      <option value="graded">Graded</option>
+      <option value="late">Late or missing</option>
+      <option value="all">All assessments</option>
+    </select>
+  </section>
+
+  @if (loading()) {
+    <div class="card loading"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>
+  } @else {
+    <div class="columns">
+      <section class="card list-card" aria-label="Assessment list">
+        @for (item of items(); track item.id) {
+          <button type="button" class="assessment-row" [class.selected]="selected()?.id === item.id" (click)="select(item)">
+            <span class="type-mark" [class.quiz]="item.type === 'quiz'">{{ item.type === 'quiz' ? 'Q' : 'A' }}</span>
+            <span class="grow min0"><strong>{{ item.title }}</strong><small>{{ item.courseCode || item.courseTitle }} · Due {{ dueLabel(item.dueDate) }}</small></span>
+            <span class="status" [class.status-good]="item.status === 'graded' || item.status === 'submitted'">{{ item.status.replace('_', ' ') }}</span>
+          </button>
+        } @empty {
+          <div class="empty-state"><h3 class="h4">No assessments here</h3><p>Try another filter or check again later.</p><a routerLink="/student/courses">Browse courses</a></div>
+        }
+      </section>
+
+      <section class="card detail" aria-live="polite">
+        @if (selected(); as item) {
+          @if (!detail()) {
+            <div class="loading"><span class="skeleton"></span><span class="skeleton"></span></div>
+          } @else {
+            <p class="overline">{{ item.courseCode || item.courseTitle }} · {{ item.type }}</p>
+            <h2 class="h3">{{ item.title }}</h2>
+            <p class="text-s text-secondary">Due {{ dueLabel(item.dueDate) }}</p>
+            @if (detail()!.description) { <p class="description">{{ detail()!.description }}</p> }
+
+            @if (item.type === 'assignment') {
+              @if (assignment(); as state) {
+                @if (state.submission; as submission) {
+                  <div class="submission">
+                    <h3 class="h4">Your latest submission</h3>
+                    <p class="text-s text-secondary">Submitted {{ dueLabel(submission.submittedAt) }} · attempt {{ submission.attemptCount }}</p>
+                    @for (file of submission.files; track file.fileId || file.fileName) { <p class="text-s">{{ file.fileName }}</p> }
+                    @if (submission.isReleased && submission.score !== null) {
+                      <p class="grade">{{ submission.score }} / {{ detail()!.maxScore }} <span>· {{ submission.feedback || 'Grade released' }}</span></p>
+                    } @else if (submission.status !== 'graded') {
+                      <p class="pill">{{ submission.isLate ? 'Submitted late' : 'Awaiting grading' }}</p>
+                    }
+                  </div>
+                }
+
+                @if (state.canSubmit) {
+                  <div class="assignment-form">
+                    <h3 class="h4">{{ state.submission ? 'Submit another attempt' : 'Submit your work' }}</h3>
+                    <p class="text-s text-secondary">Allowed types: {{ (detail()!.allowedFileTypes || []).join(', ') || 'PDF, DOCX, PPTX, ZIP' }} · Up to {{ detail()!.maxFileSizeMb || 25 }} MB per file · {{ state.attemptsLeft }} attempt(s) left</p>
+                    <label class="file-picker">
+                      <span class="btn btn-secondary btn-sm">Choose files</span>
+                      <input type="file" multiple [accept]="'.' + (detail()!.allowedFileTypes || ['PDF','DOCX','PPTX','ZIP']).join(',.')" (change)="uploadFiles($event)" [disabled]="busy()" />
+                    </label>
+                    @for (file of uploaded(); track file.fileId) {
+                      <div class="file-row"><span class="grow">{{ file.fileName }}</span><button type="button" class="btn btn-ghost btn-sm" (click)="removeFile(file.fileId)">Remove</button></div>
+                    }
+                    <label class="field-label" for="submission-comment">Comment (optional)</label>
+                    <textarea id="submission-comment" class="input comment" [value]="comment()" (input)="comment.set($any($event.target).value)" maxlength="2000"></textarea>
+                    <label class="integrity"><input type="checkbox" [checked]="ownWork()" (change)="ownWork.set($any($event.target).checked)" /><span>I confirm this submission is my own work.</span></label>
+                    <button class="btn btn-primary" type="button" [disabled]="busy() || !uploaded().length || !ownWork()" (click)="submitAssignment()">{{ busy() ? 'Submitting…' : 'Submit assignment' }}</button>
+                    @if (state.willBeLate) { <p class="text-s text-danger">This submission will be marked late. A late penalty may apply.</p> }
+                  </div>
+                } @else if (!state.submission) {
+                  <p class="empty-state">{{ state.closedReason === 'not_yet_available' ? 'This assignment is not available yet.' : state.closedReason === 'no_attempts_left' ? 'No attempts remain.' : 'This assignment is closed.' }}</p>
+                }
+              } @else { <div class="loading"><span class="skeleton"></span><span class="skeleton"></span></div> }
+            } @else {
+              <p class="text-s text-secondary">{{ detail()!.questions?.length || detail()!.questionCount || 0 }} questions · {{ detail()!.timeLimitMinutes || 0 }} minute limit · {{ detail()!.attemptsLeft ?? 0 }} attempt(s) left</p>
+              @if (quizResult(); as result) {
+                <div class="result"><h3 class="h4">Quiz submitted</h3><p>{{ result.message }}</p>@if (result.score !== null) { <strong>{{ result.score }} / {{ result.maxScore }}</strong> }</div>
+              } @else {
+                @if (attempt(); as current) {
+                  <div class="quiz">
+                    <p class="timer" role="timer" aria-live="polite">Time remaining: {{ formatRemaining() }}</p>
+                    @for (question of current.questions; track question.id; let i = $index) {
+                      <fieldset class="question">
+                        <legend><strong>{{ i + 1 }}. {{ question.questionText }}</strong><small>{{ question.points }} points</small></legend>
+                        @if (question.type === 'short_answer') {
+                          <textarea class="input comment" [value]="current.answers[question.id] || ''" (change)="saveAnswer(question.id, $any($event.target).value)" maxlength="5000"></textarea>
+                        } @else {
+                          @for (option of question.options; track $index) {
+                            <label class="option"><input type="radio" [name]="question.id" [value]="$index" [checked]="current.answers[question.id] === $index" (change)="saveAnswer(question.id, $any($event.target).value)" /><span>{{ option }}</span></label>
+                          }
+                        }
+                      </fieldset>
+                    }
+                    <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="submitQuiz()">Submit quiz</button>
+                  </div>
+                } @else if ((detail()!.attemptsLeft ?? 0) > 0 && !detail()!.isClosed && detail()!.isAvailable !== false) {
+                  <button class="btn btn-primary" type="button" [disabled]="busy()" (click)="startQuiz()">{{ detail()!.inProgressAttemptId ? 'Resume quiz' : 'Start quiz' }}</button>
+                } @else {
+                  <p class="empty-state">{{ detail()!.isClosed ? 'This quiz is closed.' : 'No attempts remain or this quiz is not available yet.' }}</p>
+                }
+              }
+            }
+          }
+        } @else {
+          <div class="empty-state"><h3 class="h4">Select an assessment</h3><p>Choose an assignment or quiz to view details and continue.</p></div>
+        }
+      </section>
+    </div>
+  }
+</div>
