@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { SessionService } from '../../../core/services/session.service';
 import { IconComponent } from '../../../shared/ui/icon/icon.component';
@@ -10,7 +10,7 @@ import { IconComponent } from '../../../shared/ui/icon/icon.component';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule, IconComponent],
+  imports: [ReactiveFormsModule, RouterLink, IconComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,8 +67,11 @@ export class LoginComponent {
           return;
         }
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-        const toAdmin = !!returnUrl && user.role === 'admin' && /^\/admin(?:[/?]|$)/.test(returnUrl);
-        this.router.navigateByUrl(toAdmin ? returnUrl : redirectTo).then(() => {
+        const allowedReturn =
+          !!returnUrl &&
+          ((user.role === 'admin' && /^\/admin(?:[/?]|$)/.test(returnUrl)) ||
+            (user.role === 'instructor' && /^\/instructor(?:[/?]|$)/.test(returnUrl)));
+        this.router.navigateByUrl(allowedReturn ? returnUrl : redirectTo).then(() => {
           // Roles without pages yet end up back here.
           if (this.router.url.startsWith('/login')) {
             this.form.controls.password.reset();
