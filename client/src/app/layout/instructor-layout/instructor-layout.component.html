@@ -1,0 +1,95 @@
+<a class="skip-link" href="#main-content">Skip to content</a>
+
+<div class="shell">
+  @if (sidebarOpen()) {
+    <div class="scrim" (click)="sidebarOpen.set(false)"></div>
+  }
+
+  <aside class="sidebar" [class.open]="sidebarOpen()" aria-label="Instructor navigation">
+    <a routerLink="/instructor" class="logo" aria-label="Edura instructor home">
+      <span class="logo-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span class="logo-text">Edura</span>
+    </a>
+
+    <nav class="nav">
+      <p class="overline group">Teaching</p>
+      @for (link of menu; track link.route) {
+        <a
+          class="nav-item"
+          [routerLink]="link.route"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: !!link.exact }"
+          #rla="routerLinkActive"
+          [attr.aria-current]="rla.isActive ? 'page' : null"
+        >
+          <app-icon [name]="link.icon" />
+          <span class="label">{{ link.label }}</span>
+          @if (link.badge === 'toGrade' && events.toGradeCount()) {
+            <span class="count" [attr.aria-label]="events.toGradeCount() + ' submissions to grade'">{{ events.toGradeCount() }}</span>
+          }
+        </a>
+      }
+
+      <p class="overline group">General</p>
+      <button type="button" class="nav-item" (click)="notYetAvailable('Profile')">
+        <app-icon name="user" /><span class="label">Profile</span>
+      </button>
+      <button type="button" class="nav-item" (click)="notYetAvailable('Settings')">
+        <app-icon name="settings" /><span class="label">Settings</span>
+      </button>
+      <button type="button" class="nav-item" (click)="logout()">
+        <app-icon name="log-out" /><span class="label">Log out</span>
+      </button>
+    </nav>
+
+    <div class="help-card">
+      <p class="h4">Course guide</p>
+      <p class="text-s">Add modules, publish materials, and set up rubrics before publishing.</p>
+      <a routerLink="/instructor/courses" class="btn btn-secondary btn-sm">My courses</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="icon-btn menu-btn" aria-label="Open navigation" (click)="sidebarOpen.set(true)">
+        <app-icon name="menu" />
+      </button>
+
+      <div class="titles">
+        <nav class="crumbs text-s" aria-label="Breadcrumb">
+          @for (crumb of crumbs(); track $index; let last = $last) {
+            <span>{{ crumb }}</span>@if (!last) {<span aria-hidden="true"> / </span>}
+          }
+        </nav>
+        <h1 class="h1">{{ title() }}</h1>
+      </div>
+
+      <form class="search-input global-search" role="search" (submit)="$event.preventDefault(); search(q.value)">
+        <app-icon name="search" [size]="18" />
+        <label class="sr-only" for="instructor-global-search">Search my courses</label>
+        <input #q id="instructor-global-search" class="input" type="search" placeholder="Search courses by title or code…" />
+      </form>
+
+      <button type="button" class="icon-btn bordered bell" aria-label="Notifications" (click)="notYetAvailable('Notifications')">
+        <app-icon name="bell" />
+        <span class="dot" aria-hidden="true"></span>
+      </button>
+
+      @if (session.user(); as me) {
+        <div class="me">
+          <app-avatar [name]="me.name" />
+          <div class="me-text">
+            <p class="text-strong">{{ me.name }}</p>
+            <p class="text-s text-secondary">{{ me.roleLabel }}</p>
+          </div>
+        </div>
+      }
+    </header>
+
+    <main id="main-content" class="content" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<app-toast-container />
