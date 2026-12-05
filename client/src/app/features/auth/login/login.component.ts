@@ -70,7 +70,8 @@ export class LoginComponent {
         const allowedReturn =
           !!returnUrl &&
           ((user.role === 'admin' && /^\/admin(?:[/?]|$)/.test(returnUrl)) ||
-            (user.role === 'instructor' && /^\/instructor(?:[/?]|$)/.test(returnUrl)));
+            (user.role === 'instructor' && /^\/instructor(?:[/?]|$)/.test(returnUrl)) ||
+           (user.role === 'student' && /^\/student(?:[/?]|$)/.test(returnUrl)));
         this.router.navigateByUrl(allowedReturn ? returnUrl : redirectTo).then(() => {
           // Roles without pages yet end up back here.
           if (this.router.url.startsWith('/login')) {
