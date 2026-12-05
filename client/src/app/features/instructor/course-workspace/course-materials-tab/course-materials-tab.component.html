@@ -17,8 +17,13 @@
       <header class="module-head">
         @if (editingModuleId() === mod.id) {
           <form class="rename-form grow" (submit)="$event.preventDefault(); saveRename(mod)">
-            <input class="input input-sm" [formControl]="editModuleControl" maxlength="200" aria-label="Module title" />
-            <button type="submit" class="btn btn-primary btn-sm">Save</button>
+            <div class="grow">
+              <input class="input input-sm" [formControl]="editModuleControl" maxlength="200" aria-label="Module title" [class.invalid]="editModuleControl.invalid && editModuleControl.touched" />
+              @if (editModuleControl.invalid && editModuleControl.touched) {
+                <span class="field-error">Enter a module title (1–200 characters).</span>
+              }
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" [disabled]="editModuleControl.invalid">Save</button>
             <button type="button" class="btn btn-secondary btn-sm" (click)="editingModuleId.set(null)">Cancel</button>
           </form>
         } @else {
