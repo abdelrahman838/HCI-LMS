@@ -1,0 +1,89 @@
+<div class="page">
+  @if (error()) {
+    <div class="alert alert-danger" role="alert"><p class="grow">{{ error() }}</p><button class="btn btn-secondary btn-sm" type="button" (click)="retry()">Retry</button></div>
+  }
+  @if (loading()) {
+    <div class="card loading"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>
+  } @else {
+    @if (course(); as c) {
+    <section class="course-head card">
+      <a routerLink="/student/courses" class="back">← My courses</a>
+      <p class="overline">{{ c.code || 'COURSE' }} · {{ c.category || 'Learning' }}</p>
+      <h2 class="h3">{{ c.title }}</h2>
+      <p class="text-secondary">{{ c.description || 'Course materials and assessments.' }}</p>
+      <p class="text-s text-secondary">Instructor: {{ c.instructorName || 'Not assigned' }}</p>
+      <div class="progress-label"><span>Course progress</span><strong>{{ c.progress.progressPct }}%</strong></div>
+      <div class="track" role="progressbar" aria-label="Course progress" [attr.aria-valuenow]="c.progress.progressPct" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="c.progress.progressPct"></span></div>
+      <button class="btn btn-secondary btn-sm grade-toggle" type="button" (click)="toggleGrades()">View grades</button>
+    </section>
+
+    @if (gradesOpen()) {
+      @if (gradeData(); as grades) {
+        <section class="card grades">
+          <h3 class="h4">Course grades · {{ grades.gradePct === null ? 'No grade yet' : grades.gradePct + '%' }} {{ grades.letter || '' }}</h3>
+          @for (item of grades.items; track item.id) {
+            <div class="grade-row"><span class="grow">{{ item.title }} <small>({{ item.type }})</small></span><strong>{{ item.score === null ? 'Not graded' : item.score + ' / ' + item.maxScore }}</strong></div>
+          } @empty { <p class="text-s text-secondary">No assessments have been published for this course.</p> }
+        </section>
+      }
+    }
+
+    <div class="workspace">
+      <section class="card modules" aria-labelledby="modules-heading">
+        <div class="card-head"><div><h3 class="h3" id="modules-heading">Course content</h3><p class="text-s text-secondary">{{ c.progress.completedMaterials }} of {{ c.progress.totalMaterials }} materials complete</p></div></div>
+        @if (content()?.modules?.length || content()?.unassignedAssessments?.length) {
+          @for (module of content()!.modules; track module.id) {
+            <section class="module">
+              <h4 class="h4">{{ module.title }}</h4>
+              @for (item of module.materials; track item.id) {
+                <button type="button" class="material-link" [class.selected]="material()?.id === item.id" (click)="openMaterial(item.id)">
+                  <span class="material-state" [class.done]="item.isCompleted">{{ item.isCompleted ? '✓' : '·' }}</span>
+                  <span class="grow"><strong>{{ item.title }}</strong><small>{{ item.type }}@if (item.durationMin) { · {{ item.durationMin }} min }</small></span>
+                </button>
+              } @empty { <p class="text-s text-secondary">No materials in this module.</p> }
+              @for (assessment of module.assessments; track assessment.id) {
+                <a class="material-link assessment" routerLink="/student/assessments" [queryParams]="{ courseId: c.id }">
+                  <span aria-hidden="true">◎</span><span class="grow"><strong>{{ assessment.title }}</strong><small>{{ assessment.type }} · due {{ assessment.dueDate | date: 'MMM d' }}</small></span><span class="text-s">{{ assessment.status }}</span>
+                </a>
+              }
+            </section>
+          }
+          @for (assessment of content()!.unassignedAssessments; track assessment.id) {
+            <a class="material-link assessment" routerLink="/student/assessments" [queryParams]="{ courseId: c.id }">
+              <span aria-hidden="true">◎</span><span class="grow"><strong>{{ assessment.title }}</strong><small>{{ assessment.type }} · due {{ assessment.dueDate | date: 'MMM d' }}</small></span>
+            </a>
+          }
+        } @else {
+          <div class="empty-state"><p class="h4">No materials published yet</p><p>Your instructor will add course content here.</p></div>
+        }
+      </section>
+
+      <section class="card material-panel" aria-live="polite">
+        @if (material(); as m) {
+          <p class="overline">{{ m.type }}@if (m.durationMin) { · {{ m.durationMin }} min }</p>
+          <h3 class="h3">{{ m.title }}</h3>
+          @if (!m.isAvailable) {
+            <div class="empty-state"><p>This material does not have content available yet.</p></div>
+          } @else if (m.type === 'reading') {
+            <article class="reading">{{ m.body }}</article>
+          } @else if (m.type === 'video' && m.url) {
+            <video class="media" controls [src]="fileUrl(m.url)">Your browser does not support embedded video.</video>
+            <a [href]="fileUrl(m.url)" target="_blank" rel="noopener noreferrer">Open video in a new tab</a>
+          } @else if (m.type === 'file' && m.fileUrl) {
+            <div class="file-card"><p class="text-strong">{{ m.fileType || 'Course file' }}</p><p class="text-s text-secondary">{{ m.fileSizeBytes ? (m.fileSizeBytes / 1024 / 1024 | number: '1.1-1') + ' MB' : '' }}</p><a class="btn btn-primary" [href]="fileUrl(m.fileUrl)" target="_blank" rel="noopener noreferrer" download>Open / download</a></div>
+          } @else if (m.type === 'link' && m.url) {
+            <p class="text-secondary">This material opens an external learning resource.</p><a class="btn btn-primary" [href]="m.url" target="_blank" rel="noopener noreferrer">Open resource</a>
+          }
+          <div class="material-actions">
+            @if (m.prev) { <button class="btn btn-secondary btn-sm" type="button" (click)="openMaterial(m.prev.id)">← Previous</button> }
+            <button class="btn btn-primary btn-sm" type="button" [disabled]="busy()" (click)="markComplete()">{{ m.isCompleted ? 'Mark incomplete' : 'Mark complete' }}</button>
+            @if (m.next) { <button class="btn btn-secondary btn-sm" type="button" (click)="openMaterial(m.next.id)">Next →</button> }
+          </div>
+        } @else {
+          <div class="empty-state"><h3 class="h4">Choose course material</h3><p>Select a lecture, reading, or file from the course outline.</p></div>
+        }
+      </section>
+    </div>
+    }
+  }
+</div>
