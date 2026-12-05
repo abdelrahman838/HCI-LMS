@@ -13,8 +13,9 @@
     </div>
   } @else if (loading() && !course()) {
     <section class="card"><span class="skeleton" style="width: 45%; height: 28px"></span></section>
-  } @else if (course(); as c) {
-    <section class="card header-card">
+  } @else {
+    @if (course(); as c) {
+      <section class="card header-card">
       <div class="header-main">
         <app-course-cover [seed]="c.id" [url]="c.coverImageUrl" />
         <div class="grow min0">
@@ -73,6 +74,7 @@
       <app-course-materials-tab [courseId]="c.id" [modules]="modules()" (changed)="load()" />
     } @else {
       <app-course-assessments-tab [courseId]="c.id" [modules]="modules()" [unassigned]="unassignedAssessments()" (changed)="load()" />
+    }
     }
   }
 </div>

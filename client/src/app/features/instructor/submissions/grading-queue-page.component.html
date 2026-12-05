@@ -31,7 +31,7 @@
 
   @if (selected().size > 0) {
     <div class="bulk-bar" role="region" aria-label="Bulk submission actions">
-      <input type="checkbox" class="checkbox" checked aria-label="Clear selection" (change)="selected.set(new Set())" />
+      <input type="checkbox" class="checkbox" checked aria-label="Clear selection" (change)="clearSelection()" />
       <span class="text-strong">{{ selected().size }} selected</span>
       <span class="spacer"></span>
       <button type="button" class="btn btn-secondary btn-sm" [disabled]="!downloadableIds().length || bulkBusy()" (click)="downloadSelected()">

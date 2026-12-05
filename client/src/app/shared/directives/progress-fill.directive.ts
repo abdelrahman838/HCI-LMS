@@ -9,14 +9,14 @@ export class ProgressFillDirective {
   private el = inject<ElementRef<HTMLElement>>(ElementRef);
 
   percentage = input.required<number>({ alias: 'appProgressFill' });
-  tone = input<'brand' | 'success' | 'warning' | 'danger' | 'neutral'>('brand');
+  progressTone = input<'brand' | 'success' | 'warning' | 'danger' | 'neutral'>('brand');
 
   constructor() {
     effect(() => {
       const pct = Math.max(0, Math.min(100, this.percentage() ?? 0));
       const node = this.el.nativeElement;
       node.style.width = `${pct}%`;
-      node.style.backgroundColor = this.colorFor(this.tone());
+      node.style.backgroundColor = this.colorFor(this.progressTone());
     });
   }
 

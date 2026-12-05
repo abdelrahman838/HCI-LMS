@@ -52,6 +52,14 @@ export class GradeSubmissionPageComponent implements OnInit {
 
   hasRubric = computed(() => (this.submission()?.assessment.rubric?.length ?? 0) > 0);
 
+  rubricCtrl(id: string): FormControl<number> | null {
+    return this.rubricControls.controls[id] ?? null;
+  }
+
+  questionCtrl(id: string): FormControl<number> | null {
+    return this.questionControls.controls[id] ?? null;
+  }
+
   rubricSum = computed(() => {
     const sub = this.submission();
     if (!sub?.assessment.rubric?.length) return 0;

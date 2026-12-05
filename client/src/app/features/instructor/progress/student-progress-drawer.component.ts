@@ -40,8 +40,9 @@ import { IconComponent } from '../../../shared/ui/icon/icon.component';
           <span class="skeleton" style="height: 60px"></span>
           <span class="skeleton" style="height: 120px"></span>
         </div>
-      } @else if (detail(); as d) {
-        <div class="drawer-body">
+      } @else {
+        @if (detail(); as d) {
+          <div class="drawer-body">
           <section class="summary-banner">
             <app-avatar [name]="d.student.fullName" [size]="44" />
             <div class="grow">
@@ -112,6 +113,7 @@ import { IconComponent } from '../../../shared/ui/icon/icon.component';
             </ul>
           </section>
         </div>
+        }
       }
     </app-drawer>
   `,

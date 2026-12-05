@@ -110,6 +110,10 @@ export class GradingQueuePageComponent implements OnInit {
     else this.selected.set(new Set(this.items().map((i) => i.id)));
   }
 
+  clearSelection(): void {
+    this.selected.set(new Set());
+  }
+
   releaseSelected(): void {
     const ids = this.releasableIds();
     if (!ids.length) return;

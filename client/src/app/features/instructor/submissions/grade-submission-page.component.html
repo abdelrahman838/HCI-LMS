@@ -17,8 +17,9 @@
     </div>
   } @else if (loading()) {
     <section class="card"><span class="skeleton" style="width: 50%; height: 28px"></span></section>
-  } @else if (submission(); as sub) {
-    <section class="card summary-card">
+  } @else {
+    @if (submission(); as sub) {
+      <section class="card summary-card">
       <div class="cell-person grow">
         <app-avatar [name]="sub.student.fullName" [size]="44" />
         <div>
@@ -84,7 +85,7 @@
                   </p>
                 }
 
-                @if (questionControls.get(q.id); as ctrl) {
+                @if (questionCtrl(q.id); as ctrl) {
                   <label class="q-score-row">
                     <span class="text-s text-secondary">Points (max {{ q.points }}):</span>
                     <input type="number" [min]="0" [max]="q.points" step="0.5" class="input input-sm pts-input" [formControl]="ctrl" [class.invalid]="ctrl.invalid && ctrl.touched" />
@@ -116,7 +117,7 @@
               <div class="rubric-box">
                 <p class="field-label">Rubric scoring</p>
                 @for (c of sub.assessment.rubric!; track c.id) {
-                  @if (rubricControls.get(c.id); as ctrl) {
+                  @if (rubricCtrl(c.id); as ctrl) {
                     <div class="rubric-line">
                       <div class="grow">
                         <p class="text-strong">{{ c.criterion }}</p>
@@ -180,5 +181,6 @@
         </form>
       </section>
     </div>
+    }
   }
 </div>

@@ -143,7 +143,9 @@ export class HttpInstructorApi extends InstructorApi {
 
   updateCourse(id: string, payload: InstructorCoursePayload): Observable<InstructorCourse> {
     const { coverImage, ...rest } = payload;
-    const upload$ = coverImage ? this.uploadFile(coverImage).pipe(map((u) => u.fileId)) : of(undefined);
+    const upload$: Observable<string | undefined> = coverImage
+      ? this.uploadFile(coverImage).pipe(map((u) => u.fileId))
+      : of(undefined);
     return upload$.pipe(
       switchMap((coverFileId) => {
         const body = coverFileId ? { ...rest, coverFileId } : rest;
