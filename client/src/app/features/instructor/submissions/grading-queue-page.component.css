@@ -1,0 +1,33 @@
+.segmented {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  overflow-x: auto;
+  max-width: 100%;
+}
+.segmented button {
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-primary);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.segmented button:hover { background: var(--bg-subtle); }
+.segmented button.active { background: var(--bg-inverse); color: var(--text-inverse); }
+
+.search { flex: 0 1 260px; }
+.filter { width: auto; min-width: 180px; max-width: 260px; }
+.bulk-bar {
+  display: flex; align-items: center; gap: 12px; padding: 12px 18px;
+  border-radius: var(--radius-lg); background: var(--brand-primary-subtle); border: 1px solid var(--brand-primary);
+}
+.bulk-bar .spacer { flex: 1; }
+.status-cell { display: flex; align-items: center; gap: 8px; }
+.is-loading tbody { opacity: 0.6; transition: opacity 0.15s; }

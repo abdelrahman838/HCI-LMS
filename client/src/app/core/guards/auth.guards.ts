@@ -15,9 +15,27 @@ export const adminGuard: CanActivateFn = (_route, state) => {
   );
 };
 
-/** Signed-in admins skip the login page. */
+/** Only active instructors may open /instructor. */
+export const instructorGuard: CanActivateFn = (_route, state) => {
+  const session = inject(SessionService);
+  const router = inject(Router);
+  return session.restore().pipe(
+    map((user) => {
+      if (!user) return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+      return user.role === 'instructor' && user.status === 'active' ? true : router.createUrlTree(['/']);
+    }),
+  );
+};
+
+/** Signed-in admins and instructors skip guest auth pages. */
 export const guestGuard: CanActivateFn = () => {
   const session = inject(SessionService);
   const router = inject(Router);
-  return session.restore().pipe(map((user) => (user?.role === 'admin' ? router.createUrlTree(['/admin']) : true)));
+  return session.restore().pipe(
+    map((user) => {
+      if (user?.role === 'admin' && user.status === 'active') return router.createUrlTree(['/admin']);
+      if (user?.role === 'instructor' && user.status === 'active') return router.createUrlTree(['/instructor']);
+      return true;
+    }),
+  );
 };

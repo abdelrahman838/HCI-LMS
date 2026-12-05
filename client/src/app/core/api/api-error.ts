@@ -9,6 +9,9 @@ export interface ApiErrorBody {
 const FIELD_BY_CODE: Record<string, string> = {
   DUPLICATE_EMAIL: 'email',
   INVALID_EMAIL: 'email',
+  WEAK_PASSWORD: 'password',
+  PASSWORD_MISMATCH: 'confirmPassword',
+  TERMS_REQUIRED: 'acceptTerms',
   SELF_ACTION_FORBIDDEN: 'role',
   LAST_ADMIN: 'role',
   DUPLICATE_COURSE_CODE: 'code',

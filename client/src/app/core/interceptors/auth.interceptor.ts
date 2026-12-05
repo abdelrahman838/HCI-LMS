@@ -19,7 +19,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       if (token && expired && session.token === token && !req.url.endsWith('/auth/login')) {
         session.clear();
         const router = injector.get(Router);
-        const returnUrl = router.url.startsWith('/admin') ? router.url : undefined;
+        const returnUrl =
+          router.url.startsWith('/admin') || router.url.startsWith('/instructor') ? router.url : undefined;
         router.navigate(['/login'], { queryParams: { returnUrl } });
       }
       return throwError(() => err);

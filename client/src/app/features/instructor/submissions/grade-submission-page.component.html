@@ -1,0 +1,186 @@
+<div class="page">
+  <div class="top-nav">
+    <a routerLink="/instructor/submissions" queryParamsHandling="preserve" class="back-link">
+      <app-icon name="arrow-left" [size]="16" /> Back to grading queue
+    </a>
+    @if (submission()?.nextSubmissionId; as nextId) {
+      <a [routerLink]="['/instructor/submissions', nextId]" queryParamsHandling="preserve" class="btn btn-secondary btn-sm">
+        Next ungraded <app-icon name="arrow-right" [size]="14" />
+      </a>
+    }
+  </div>
+
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">
+      <app-icon name="alert-triangle" [size]="18" />
+      <div>{{ error() }}</div>
+    </div>
+  } @else if (loading()) {
+    <section class="card"><span class="skeleton" style="width: 50%; height: 28px"></span></section>
+  } @else {
+    @if (submission(); as sub) {
+      <section class="card summary-card">
+      <div class="cell-person grow">
+        <app-avatar [name]="sub.student.fullName" [size]="44" />
+        <div>
+          <h2 class="h3">{{ sub.student.fullName }}</h2>
+          <p class="text-s text-secondary">
+            {{ sub.course.code || sub.course.title }} · {{ sub.assessment.title }} · Attempt {{ sub.attempt }} · Submitted {{ sub.submittedAt | date: 'MMM d, y HH:mm' }}
+          </p>
+        </div>
+      </div>
+      @if (sub.isLate) {
+        <app-badge tone="danger">Late submission ({{ sub.course.latePenaltyPct ?? 0 }}% penalty)</app-badge>
+      }
+      <app-badge [tone]="statusBadge[sub.status].tone" [dot]="true">{{ statusBadge[sub.status].label }}</app-badge>
+      <app-badge [tone]="sub.isReleased ? 'success' : 'neutral'">{{ sub.isReleased ? 'Released' : 'Hidden from student' }}</app-badge>
+    </section>
+
+    <div class="grade-grid">
+      <!-- Left: Submitted work -->
+      <section class="card work-card">
+        <h3 class="h3">Submitted work</h3>
+
+        @if (sub.type === 'assignment') {
+          @if (sub.comment) {
+            <div class="comment-box">
+              <p class="overline">Student note</p>
+              <p>{{ sub.comment }}</p>
+            </div>
+          }
+
+          <ul class="file-list" role="list">
+            @for (f of sub.files ?? []; track f.url) {
+              <li class="file-item">
+                <app-icon name="file" [size]="18" />
+                <div class="grow min0">
+                  <p class="text-strong truncate">{{ f.fileName }}</p>
+                  <p class="text-s text-tertiary">{{ f.fileType }} · {{ f.fileSizeBytes | fileSize }}</p>
+                </div>
+                <a [href]="f.url" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">
+                  <app-icon name="download" [size]="14" /> Open
+                </a>
+              </li>
+            } @empty {
+              <p class="text-secondary">No files attached.</p>
+            }
+          </ul>
+        } @else {
+          <div class="quiz-answers">
+            @for (q of sub.questions ?? []; track q.id; let qi = $index) {
+              <div class="q-block">
+                <div class="q-head">
+                  <span class="text-strong">Q{{ qi + 1 }}. {{ q.questionText }}</span>
+                  @if (q.needsGrading) {
+                    <app-badge tone="warning">Needs manual grading</app-badge>
+                  }
+                </div>
+
+                @if (q.type === 'short_answer') {
+                  <p class="answer-box">{{ q.answer || 'No response provided.' }}</p>
+                } @else {
+                  <p class="text-s text-secondary">
+                    Selected: <strong>{{ q.answer !== null && q.answer !== undefined && q.answer !== '' ? q.options[+$any(q.answer)] : 'No answer' }}</strong>
+                    · Correct: <strong>{{ q.correctOptionIndex !== null ? q.options[q.correctOptionIndex] : '—' }}</strong>
+                  </p>
+                }
+
+                @if (questionCtrl(q.id); as ctrl) {
+                  <label class="q-score-row">
+                    <span class="text-s text-secondary">Points (max {{ q.points }}):</span>
+                    <input type="number" [min]="0" [max]="q.points" step="0.5" class="input input-sm pts-input" [formControl]="ctrl" [class.invalid]="ctrl.invalid && ctrl.touched" />
+                  </label>
+                  @if (ctrl.invalid && ctrl.touched) {
+                    <span class="field-error">Enter points between 0 and {{ q.points }}.</span>
+                  }
+                }
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Right: Grading panel -->
+      <section class="card grade-card">
+        <h3 class="h3">Score &amp; feedback</h3>
+
+        @if (saveError()) {
+          <div class="alert alert-danger" role="alert">
+            <app-icon name="alert-triangle" [size]="18" />
+            <div>{{ saveError() }}</div>
+          </div>
+        }
+
+        <form class="form" [formGroup]="form" (ngSubmit)="save(form.controls.release.value)">
+          @if (sub.type === 'assignment') {
+            @if (hasRubric()) {
+              <div class="rubric-box">
+                <p class="field-label">Rubric scoring</p>
+                @for (c of sub.assessment.rubric!; track c.id) {
+                  @if (rubricCtrl(c.id); as ctrl) {
+                    <div class="rubric-line">
+                      <div class="grow">
+                        <p class="text-strong">{{ c.criterion }}</p>
+                        @if (c.description) {
+                          <p class="text-s text-tertiary">{{ c.description }}</p>
+                        }
+                      </div>
+                      <div class="score-input-wrap">
+                        <input type="number" [min]="0" [max]="c.points" step="0.5" class="input input-sm pts-input" [formControl]="ctrl" [class.invalid]="ctrl.invalid && ctrl.touched" [attr.aria-label]="c.criterion + ' score'" />
+                        <span class="text-s text-tertiary">/ {{ c.points }}</span>
+                      </div>
+                    </div>
+                    @if (ctrl.invalid && ctrl.touched) {
+                      <span class="field-error">Score for "{{ c.criterion }}" must be between 0 and {{ c.points }}.</span>
+                    }
+                  }
+                }
+              </div>
+              <div class="field">
+                <label class="field-label" for="g-override">Total score override <span class="text-tertiary">(optional · max {{ sub.assessment.maxScore }})</span></label>
+                <input id="g-override" type="number" min="0" [max]="sub.assessment.maxScore" step="0.5" class="input" formControlName="score" [placeholder]="'Rubric total: ' + rubricSum()" />
+              </div>
+              @if (form.controls.score.value !== null && form.controls.score.value !== rubricSum()) {
+                <div class="field">
+                  <label class="field-label" for="g-reason">Override reason</label>
+                  <input id="g-reason" class="input" formControlName="overrideReason" placeholder="Explain why the rubric total was adjusted" [class.invalid]="!form.controls.overrideReason.value.trim() && form.controls.overrideReason.touched" />
+                  @if (!form.controls.overrideReason.value.trim() && form.controls.overrideReason.touched) {
+                    <span class="field-error">Provide a reason when overriding the rubric total.</span>
+                  }
+                </div>
+              }
+            } @else {
+              <div class="field">
+                <label class="field-label" for="g-score">Score (out of {{ sub.assessment.maxScore }})</label>
+                <input id="g-score" type="number" min="0" [max]="sub.assessment.maxScore" step="0.5" class="input" formControlName="score" [class.invalid]="form.controls.score.invalid && form.controls.score.touched" />
+                @if (form.controls.score.invalid && form.controls.score.touched) {
+                  <span class="field-error">Enter a score between 0 and {{ sub.assessment.maxScore }}.</span>
+                }
+              </div>
+            }
+          }
+
+          <div class="field">
+            <label class="field-label" for="g-feedback">Feedback for student</label>
+            <textarea id="g-feedback" class="textarea" rows="5" formControlName="feedback" placeholder="Write constructive feedback on strengths and next steps…"></textarea>
+          </div>
+
+          <div class="actions-col">
+            <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="save(false)">
+              Save as hidden draft
+            </button>
+            <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="save(true)">
+              {{ saving() ? 'Saving…' : 'Save & release grade' }}
+            </button>
+            @if (sub.nextSubmissionId) {
+              <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="save(true, true)">
+                Save, release &amp; next
+              </button>
+            }
+          </div>
+        </form>
+      </section>
+    </div>
+    }
+  }
+</div>

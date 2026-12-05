@@ -11,6 +11,7 @@ export interface SessionUser {
   role: UserRole;
   status: UserStatus;
   roleLabel: string;
+  department?: string | null;
 }
 
 interface ApiUser {
@@ -19,6 +20,7 @@ interface ApiUser {
   email: string;
   role: UserRole;
   status: UserStatus;
+  department?: string | null;
 }
 
 export interface LoginResult {
@@ -26,11 +28,29 @@ export interface LoginResult {
   redirectTo: string;
 }
 
+export interface RegisterPayload {
+  role: 'student' | 'instructor';
+  fullName: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  department?: string;
+  acceptTerms: boolean;
+}
+
 const TOKEN_KEY = 'edura.token';
 const ROLE_LABEL: Record<UserRole, string> = { student: 'Student', instructor: 'Instructor', admin: 'Administrator' };
 
 function toSessionUser(u: ApiUser): SessionUser {
-  return { id: u.id, name: u.fullName, email: u.email, role: u.role, status: u.status, roleLabel: ROLE_LABEL[u.role] };
+  return {
+    id: u.id,
+    name: u.fullName,
+    email: u.email,
+    role: u.role,
+    status: u.status,
+    roleLabel: ROLE_LABEL[u.role],
+    department: u.department ?? null,
+  };
 }
 
 /** Signed-in user and token. "Remember me" keeps the token across browser restarts. */
@@ -39,9 +59,11 @@ export class SessionService {
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/auth`;
   private current = signal<SessionUser | null>(null);
+  private pendingAccount = signal<SessionUser | null>(null);
   private tokenValue: string | null = localStorage.getItem(TOKEN_KEY) ?? sessionStorage.getItem(TOKEN_KEY);
 
   readonly user = this.current.asReadonly();
+  readonly pendingUser = this.pendingAccount.asReadonly();
 
   get token(): string | null {
     return this.tokenValue;
@@ -59,7 +81,21 @@ export class SessionService {
             this.tokenValue = res.token;
             (rememberMe ? localStorage : sessionStorage).setItem(TOKEN_KEY, res.token);
             this.current.set(user);
+          } else {
+            this.pendingAccount.set(user);
           }
+          return { user, redirectTo: res.redirectTo };
+        }),
+      );
+  }
+
+  register(payload: RegisterPayload): Observable<LoginResult> {
+    return this.http
+      .post<{ token: string; user: ApiUser; redirectTo: string }>(`${this.base}/register`, payload)
+      .pipe(
+        map((res) => {
+          const user = toSessionUser(res.user);
+          this.pendingAccount.set(user);
           return { user, redirectTo: res.redirectTo };
         }),
       );

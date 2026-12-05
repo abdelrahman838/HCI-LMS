@@ -1,0 +1,108 @@
+<div class="auth">
+  <section class="brand">
+    <span class="ring"></span><span class="stripes"></span><span class="orange"></span><span class="black"></span>
+    <div class="logo"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Edura</div>
+    <p class="headline">Teach with clarity,<br />guide every<br />learner forward.</p>
+    <p class="lead">Build structured courses, publish assessments, grade submissions with rubrics, and monitor student progress.</p>
+  </section>
+
+  <main class="panel">
+    <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div>
+        <h1>Create an account</h1>
+        <p class="text-secondary">Register as an instructor or student. New accounts are reviewed by an administrator.</p>
+      </div>
+
+      @if (error()) {
+        <div class="alert alert-danger" role="alert">
+          <app-icon name="alert-triangle" [size]="18" />
+          <div>{{ error() }}</div>
+        </div>
+      }
+
+      <div class="field">
+        <span class="field-label">Account role</span>
+        <div class="role-switch" role="group" aria-label="Account role">
+          <button type="button" [class.active]="form.controls.role.value === 'instructor'" [attr.aria-pressed]="form.controls.role.value === 'instructor'" (click)="setRole('instructor')">
+            Instructor
+          </button>
+          <button type="button" [class.active]="form.controls.role.value === 'student'" [attr.aria-pressed]="form.controls.role.value === 'student'" (click)="setRole('student')">
+            Student
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="reg-name">Full name</label>
+        <input id="reg-name" class="input" type="text" formControlName="fullName" placeholder="e.g. Dr. Sara Mahmoud" autocomplete="name" [class.invalid]="invalid('fullName')" [attr.aria-invalid]="invalid('fullName')" aria-describedby="reg-name-err" />
+        @if (invalid('fullName')) {
+          <span class="field-error" id="reg-name-err">{{ errorFor('fullName') }}</span>
+        }
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="reg-email">Email address</label>
+        <input id="reg-email" class="input" type="email" formControlName="email" placeholder="name@edura.edu" autocomplete="email" [class.invalid]="invalid('email')" [attr.aria-invalid]="invalid('email')" aria-describedby="reg-email-err" />
+        @if (invalid('email')) {
+          <span class="field-error" id="reg-email-err">{{ errorFor('email') }}</span>
+        }
+      </div>
+
+      @if (isInstructor()) {
+        <div class="field">
+          <label class="field-label" for="reg-dept">Department</label>
+          <input id="reg-dept" class="input" type="text" formControlName="department" placeholder="e.g. Computer Science" [class.invalid]="invalid('department')" [attr.aria-invalid]="invalid('department')" aria-describedby="reg-dept-err" />
+          @if (invalid('department')) {
+            <span class="field-error" id="reg-dept-err">{{ errorFor('department') }}</span>
+          }
+        </div>
+      }
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="field-label" for="reg-pw">Password</label>
+          <div class="password">
+            <input id="reg-pw" class="input" [type]="showPassword() ? 'text' : 'password'" formControlName="password" autocomplete="new-password" [class.invalid]="invalid('password')" [attr.aria-invalid]="invalid('password')" aria-describedby="reg-pw-err" />
+            <button type="button" class="icon-btn" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'" (click)="showPassword.set(!showPassword())">
+              <app-icon name="eye" [size]="18" />
+            </button>
+          </div>
+          @if (invalid('password')) {
+            <span class="field-error" id="reg-pw-err">{{ errorFor('password') }}</span>
+          } @else {
+            <span class="field-hint">8+ chars with at least 1 number.</span>
+          }
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="reg-confirm">Confirm password</label>
+          <input id="reg-confirm" class="input" [type]="showPassword() ? 'text' : 'password'" formControlName="confirmPassword" autocomplete="new-password" [class.invalid]="invalid('confirmPassword')" [attr.aria-invalid]="invalid('confirmPassword')" aria-describedby="reg-confirm-err" />
+          @if (invalid('confirmPassword')) {
+            <span class="field-error" id="reg-confirm-err">{{ errorFor('confirmPassword') }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="terms">
+          <input type="checkbox" class="checkbox" formControlName="acceptTerms" [attr.aria-invalid]="invalid('acceptTerms')" />
+          <span>I agree to Edura's academic integrity and platform guidelines.</span>
+        </label>
+        @if (invalid('acceptTerms')) {
+          <span class="field-error">{{ errorFor('acceptTerms') }}</span>
+        }
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block submit" [disabled]="busy()">
+        @if (busy()) {
+          <span class="spinner" aria-hidden="true"></span> Creating account…
+        } @else {
+          Create {{ isInstructor() ? 'instructor' : 'student' }} account
+        }
+      </button>
+
+      <div class="or text-s text-tertiary">or</div>
+      <p class="create text-secondary">Already have an account? <a class="link" routerLink="/login">Log in</a></p>
+    </form>
+  </main>
+</div>

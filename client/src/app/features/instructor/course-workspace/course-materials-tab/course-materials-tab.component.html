@@ -1,0 +1,142 @@
+<div class="materials-wrap">
+  <form class="add-module card" (submit)="$event.preventDefault(); addModule()">
+    <div class="grow">
+      <label class="sr-only" for="new-mod-title">New module title</label>
+      <input id="new-mod-title" class="input input-sm" [formControl]="newModuleControl" placeholder="New module title (e.g. Week 3: Trees & Recursion)" maxlength="200" [class.invalid]="newModuleControl.invalid && newModuleControl.touched" />
+      @if (newModuleControl.invalid && newModuleControl.touched) {
+        <span class="field-error">Enter a module title (1–200 characters).</span>
+      }
+    </div>
+    <button type="submit" class="btn btn-primary btn-sm" [disabled]="newModuleControl.invalid || addingModule()">
+      <app-icon name="plus" [size]="16" /> {{ addingModule() ? 'Adding…' : 'Add module' }}
+    </button>
+  </form>
+
+  @for (mod of modules(); track mod.id; let mi = $index; let lastMod = $last) {
+    <section class="card module-card" [attr.aria-label]="mod.title">
+      <header class="module-head">
+        @if (editingModuleId() === mod.id) {
+          <form class="rename-form grow" (submit)="$event.preventDefault(); saveRename(mod)">
+            <div class="grow">
+              <input class="input input-sm" [formControl]="editModuleControl" maxlength="200" aria-label="Module title" [class.invalid]="editModuleControl.invalid && editModuleControl.touched" />
+              @if (editModuleControl.invalid && editModuleControl.touched) {
+                <span class="field-error">Enter a module title (1–200 characters).</span>
+              }
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" [disabled]="editModuleControl.invalid">Save</button>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="editingModuleId.set(null)">Cancel</button>
+          </form>
+        } @else {
+          <div class="grow min0">
+            <h3 class="h3">{{ mod.title }}</h3>
+            <p class="text-s text-tertiary">{{ mod.materialCount }} materials · {{ mod.durationMin | duration }}</p>
+          </div>
+        }
+
+        <div class="module-actions">
+          <button type="button" class="icon-btn bordered" [disabled]="mi === 0" title="Move module up" aria-label="Move module up" (click)="moveModule(mi, -1)">
+            <app-icon name="chevron-up" [size]="16" />
+          </button>
+          <button type="button" class="icon-btn bordered" [disabled]="lastMod" title="Move module down" aria-label="Move module down" (click)="moveModule(mi, 1)">
+            <app-icon name="chevron-down" [size]="16" />
+          </button>
+          <button type="button" class="icon-btn bordered" title="Rename module" aria-label="Rename module" (click)="startRename(mod)">
+            <app-icon name="pencil" [size]="16" />
+          </button>
+          <button type="button" class="icon-btn bordered" title="Delete module" aria-label="Delete module" (click)="deletingModule.set(mod)">
+            <app-icon name="trash" [size]="16" />
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="materialDialog.set({ moduleId: mod.id, moduleTitle: mod.title, material: null })">
+            <app-icon name="plus" [size]="16" /> Add material
+          </button>
+        </div>
+      </header>
+
+      @if (mod.materials.length === 0) {
+        <div class="empty-state compact">
+          <p>No materials in this module yet. Add a lecture video, reading, file, or link.</p>
+        </div>
+      } @else {
+        <ul class="mat-list" role="list">
+          @for (mat of mod.materials; track mat.id; let li = $index; let lastMat = $last) {
+            <li class="mat-row">
+              <app-badge [tone]="typeBadge[mat.type].tone">{{ typeBadge[mat.type].label }}</app-badge>
+              <div class="grow min0">
+                <p class="text-strong truncate">{{ mat.title }}</p>
+                <p class="text-s text-tertiary truncate">
+                  @if (mat.type === 'file') {
+                    {{ mat.fileType || 'File' }} · {{ mat.fileSizeBytes | fileSize }}
+                  } @else if (mat.type === 'reading') {
+                    Reading notes · {{ mat.durationMin | duration }}
+                  } @else {
+                    {{ mat.url || 'External resource' }} · {{ mat.durationMin | duration }}
+                  }
+                </p>
+              </div>
+              <button type="button" class="status-toggle" (click)="toggleMaterialPublish(mat)" [title]="mat.isPublished ? 'Click to unpublish' : 'Click to publish'">
+                <app-badge [tone]="mat.isPublished ? 'success' : 'warning'" [dot]="true">
+                  {{ mat.isPublished ? 'Published' : 'Draft' }}
+                </app-badge>
+              </button>
+              <div class="mat-actions">
+                <button type="button" class="icon-btn" [disabled]="li === 0" aria-label="Move up" (click)="moveMaterial(mod, li, -1)">
+                  <app-icon name="chevron-up" [size]="16" />
+                </button>
+                <button type="button" class="icon-btn" [disabled]="lastMat" aria-label="Move down" (click)="moveMaterial(mod, li, 1)">
+                  <app-icon name="chevron-down" [size]="16" />
+                </button>
+                <button type="button" class="icon-btn" aria-label="Edit material" (click)="materialDialog.set({ moduleId: mod.id, moduleTitle: mod.title, material: mat })">
+                  <app-icon name="pencil" [size]="16" />
+                </button>
+                <button type="button" class="icon-btn" aria-label="Delete material" (click)="deletingMaterial.set(mat)">
+                  <app-icon name="trash" [size]="16" />
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  } @empty {
+    <section class="card empty-state">
+      <p class="h4">No modules yet</p>
+      <p>Create your first module above to organize lectures, readings, and files.</p>
+    </section>
+  }
+</div>
+
+@if (materialDialog(); as dlg) {
+  <app-material-form-modal
+    [moduleId]="dlg.moduleId"
+    [moduleTitle]="dlg.moduleTitle"
+    [material]="dlg.material"
+    (closed)="materialDialog.set(null)"
+    (saved)="onMaterialSaved()"
+  />
+}
+
+@if (deletingModule(); as mod) {
+  <app-confirm-dialog
+    title="Delete module?"
+    [message]="'Deleting ' + mod.title + ' removes all materials inside it.'"
+    confirmLabel="Delete module"
+    tone="danger"
+    icon="trash"
+    [busy]="busy()"
+    (cancel)="deletingModule.set(null)"
+    (confirm)="confirmDeleteModule()"
+  />
+}
+
+@if (deletingMaterial(); as mat) {
+  <app-confirm-dialog
+    title="Delete material?"
+    [message]="'Remove ' + mat.title + ' from this module?'"
+    confirmLabel="Delete"
+    tone="danger"
+    icon="trash"
+    [busy]="busy()"
+    (cancel)="deletingMaterial.set(null)"
+    (confirm)="confirmDeleteMaterial()"
+  />
+}

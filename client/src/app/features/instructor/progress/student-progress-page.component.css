@@ -1,0 +1,30 @@
+.course-select { width: auto; min-width: 260px; max-width: 380px; }
+.overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.overview-grid .card { display: flex; flex-direction: column; gap: 16px; }
+
+.bars { display: flex; flex-direction: column; gap: 12px; }
+.bar { display: flex; flex-direction: column; gap: 6px; }
+.bar-label { display: flex; justify-content: space-between; gap: 8px; }
+.track { height: 6px; border-radius: 3px; background: var(--border-default); overflow: hidden; }
+.track.small { width: 120px; }
+.fill { height: 100%; border-radius: 3px; transition: width 0.3s ease; }
+
+.segmented {
+  display: inline-flex; gap: 4px; padding: 4px;
+  border: 1px solid var(--border-default); border-radius: var(--radius-pill);
+  background: var(--bg-surface); overflow-x: auto; max-width: 100%;
+}
+.segmented button {
+  height: 34px; padding: 0 14px; border: 0; border-radius: var(--radius-pill);
+  background: transparent; color: var(--text-primary); font-weight: 500; white-space: nowrap; cursor: pointer;
+}
+.segmented button:hover { background: var(--bg-subtle); }
+.segmented button.active { background: var(--bg-inverse); color: var(--text-inverse); }
+
+.search { flex: 0 1 260px; }
+.sort-select { width: auto; min-width: 160px; }
+.completion-cell { display: flex; flex-direction: column; gap: 6px; }
+.completion-top { display: flex; justify-content: space-between; width: 120px; }
+.is-loading tbody { opacity: 0.6; transition: opacity 0.15s; }
+
+@media (max-width: 960px) { .overview-grid { grid-template-columns: 1fr; } }

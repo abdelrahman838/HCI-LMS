@@ -1,0 +1,153 @@
+<app-drawer [title]="title()" [subtitle]="subtitle()" (closed)="requestClose()">
+  @if (loadError()) {
+    <div class="alert alert-danger" role="alert">
+      <app-icon name="alert-triangle" [size]="18" />
+      <div>{{ loadError() }}</div>
+    </div>
+  } @else if (loading()) {
+    <div class="loading">
+      <span class="skeleton" style="width: 40%"></span>
+      <span class="skeleton" style="height: 44px"></span>
+      <span class="skeleton" style="width: 30%"></span>
+      <span class="skeleton" style="height: 44px"></span>
+    </div>
+  } @else {
+    <form id="inst-course-form" class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      @if (formError()) {
+        <div class="alert alert-danger" role="alert">
+          <app-icon name="alert-triangle" [size]="18" />
+          <div>{{ formError() }}</div>
+        </div>
+      }
+
+      <div class="field">
+        <label class="field-label" for="ic-title">Course title</label>
+        <input id="ic-title" class="input" formControlName="title" maxlength="80" placeholder="e.g. Data Structures & Algorithms" [class.invalid]="show('title')" [attr.aria-invalid]="show('title')" />
+        @if (show('title')) {
+          <span class="field-error">{{ errorFor('title') }}</span>
+        }
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="field-label" for="ic-code">Course code</label>
+          <input id="ic-code" class="input" formControlName="code" placeholder="e.g. CS201" autocapitalize="characters" [class.invalid]="show('code')" [attr.aria-invalid]="show('code')" />
+          @if (show('code')) {
+            <span class="field-error">{{ errorFor('code') }}</span>
+          }
+        </div>
+        <div class="field">
+          <label class="field-label" for="ic-category">Category</label>
+          <select id="ic-category" class="select" formControlName="category" [class.invalid]="show('category')" [attr.aria-invalid]="show('category')">
+            <option value="" disabled>Choose a category</option>
+            @for (cat of categories(); track cat) {
+              <option [value]="cat">{{ cat }}</option>
+            }
+          </select>
+          @if (show('category')) {
+            <span class="field-error">{{ errorFor('category') }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="ic-desc">Description</label>
+        <div class="textarea-wrap">
+          <textarea id="ic-desc" class="textarea" formControlName="description" rows="4" maxlength="1000" [class.invalid]="show('description')" [attr.aria-invalid]="show('description')"></textarea>
+          <span class="counter text-s text-tertiary">{{ descriptionLength() }} / 1000</span>
+        </div>
+        @if (show('description')) {
+          <span class="field-error">{{ errorFor('description') }}</span>
+        }
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="field-label" for="ic-start">Start date</label>
+          <input id="ic-start" type="date" class="input" formControlName="startDate" [class.invalid]="show('startDate')" />
+          @if (show('startDate')) {
+            <span class="field-error">{{ errorFor('startDate') }}</span>
+          }
+        </div>
+        <div class="field">
+          <label class="field-label" for="ic-end">End date</label>
+          <input id="ic-end" type="date" class="input" formControlName="endDate" [attr.min]="form.controls.startDate.value || null" [class.invalid]="show('endDate') || showDateOrderError()" />
+          @if (show('endDate')) {
+            <span class="field-error">{{ errorFor('endDate') }}</span>
+          } @else if (showDateOrderError()) {
+            <span class="field-error">End date must be after the start date.</span>
+          }
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="field-label" for="ic-schedule">Schedule <span class="text-tertiary">(optional)</span></label>
+          <input id="ic-schedule" class="input" formControlName="schedule" maxlength="200" placeholder="e.g. Mon / Wed 10:00–11:30" [class.invalid]="show('schedule')" />
+          @if (show('schedule')) {
+            <span class="field-error">Keep the schedule under 200 characters.</span>
+          }
+        </div>
+        <div class="field">
+          <label class="field-label" for="ic-penalty">Late penalty (%)</label>
+          <input id="ic-penalty" type="number" min="0" max="100" step="1" class="input" formControlName="latePenaltyPct" [class.invalid]="show('latePenaltyPct')" />
+          @if (show('latePenaltyPct')) {
+            <span class="field-error">{{ errorFor('latePenaltyPct') }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="ic-syllabus">Syllabus summary <span class="text-tertiary">(optional)</span></label>
+        <textarea id="ic-syllabus" class="textarea" formControlName="syllabus" rows="3" maxlength="4000" placeholder="Weekly topics, grading breakdown, or office hours…" [class.invalid]="show('syllabus')"></textarea>
+        @if (show('syllabus')) {
+          <span class="field-error">Keep the syllabus summary under 4000 characters.</span>
+        }
+      </div>
+
+      <div class="field">
+        <span class="field-label">Course thumbnail <span class="text-tertiary">(optional)</span></span>
+        <input #coverInput type="file" accept="image/jpeg,image/png" class="sr-only" (change)="onFileInput($event)" />
+        @if (coverPreview()) {
+          <div class="cover-preview">
+            <img [src]="coverPreview()" alt="Course cover preview" />
+            <div class="cover-actions">
+              <button type="button" class="btn btn-secondary btn-sm" (click)="coverInput.click()">Replace</button>
+              @if (coverFile()) {
+                <button type="button" class="btn btn-secondary btn-sm" (click)="removeCover()">Reset</button>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="dropzone" [class.over]="dragOver()" tabindex="0" role="button" (click)="coverInput.click()" (keydown.enter)="coverInput.click()" (dragover)="$event.preventDefault(); dragOver.set(true)" (dragleave)="dragOver.set(false)" (drop)="onDrop($event)">
+            <span class="upload-icon"><app-icon name="upload" /></span>
+            <p><strong class="browse">Upload thumbnail</strong> or drag and drop</p>
+            <p class="text-s text-tertiary">JPG or PNG up to 5 MB</p>
+          </div>
+        }
+        @if (coverError()) {
+          <span class="field-error">{{ coverError() }}</span>
+        }
+      </div>
+    </form>
+  }
+
+  <ng-container drawer-footer>
+    <button type="button" class="btn btn-secondary" (click)="requestClose()">Cancel</button>
+    <button type="submit" form="inst-course-form" class="btn btn-primary" [disabled]="loading() || saving()">
+      {{ saving() ? 'Saving…' : isEdit() ? 'Save changes' : 'Create course' }}
+    </button>
+  </ng-container>
+</app-drawer>
+
+@if (confirmDiscard()) {
+  <app-confirm-dialog
+    title="Discard unsaved changes?"
+    message="Your edits to this course have not been saved yet."
+    confirmLabel="Discard"
+    tone="warning"
+    icon="alert-triangle"
+    (cancel)="confirmDiscard.set(false)"
+    (confirm)="discard()"
+  />
+}

@@ -1,0 +1,20 @@
+.back-link { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--text-secondary); }
+.back-link:hover { color: var(--text-brand); }
+
+.grow { flex: 1; min-width: 0; }
+.min0 { min-width: 0; }
+.header-main { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.checklist { margin: 6px 0 0; padding-left: 18px; }
+
+.tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border-default); }
+.tab {
+  position: relative; padding: 12px 2px; border: 0; background: none;
+  color: var(--text-secondary); font-weight: 500; cursor: pointer;
+}
+.tab:hover { color: var(--text-primary); }
+.tab.active { color: var(--text-brand); }
+.tab.active::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--brand-primary);
+}

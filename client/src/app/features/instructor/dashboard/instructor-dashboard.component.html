@@ -1,0 +1,175 @@
+@if (error()) {
+  <div class="alert alert-danger" role="alert">
+    <app-icon name="alert-triangle" [size]="18" />
+    <div class="grow">{{ error() }}</div>
+    <button type="button" class="btn btn-secondary btn-sm" (click)="load()">Try again</button>
+  </div>
+}
+
+<div class="page">
+  <section class="stat-grid" aria-label="Teaching statistics">
+    <app-stat-card icon="book" tone="violet" label="Active courses" [value]="data()?.stats?.activeCourses ?? null" />
+    <app-stat-card icon="users" tone="brand" label="Enrolled students" [value]="data()?.stats?.totalStudents ?? null" />
+    <app-stat-card icon="clipboard-check" tone="accent" label="Needs grading" [value]="data()?.stats?.toGradeCount ?? null" />
+    <app-stat-card icon="trending-up" tone="success" label="Avg. completion (%)" [value]="data()?.stats?.avgCompletion ?? null" />
+  </section>
+
+  <div class="row row-a">
+    <!-- Needs grading -->
+    <section class="card" aria-labelledby="grading-title">
+      <div class="card-head">
+        <div>
+          <h2 class="h3" id="grading-title">Needs grading</h2>
+          <p class="text-s text-secondary">Oldest submissions waiting for feedback</p>
+        </div>
+        <a routerLink="/instructor/submissions" class="link">Open queue</a>
+      </div>
+
+      @if (!data()) {
+        @for (i of [1, 2, 3]; track i) {
+          <div class="list-row"><span class="skeleton" style="width: 65%"></span></div>
+        }
+      } @else if (data()!.toGrade.length === 0) {
+        <div class="empty-state">
+          <p class="h4">Grading queue is clear</p>
+          <p>No submissions are waiting for review right now.</p>
+        </div>
+      } @else {
+        <ul class="list" role="list">
+          @for (item of data()!.toGrade; track item.id) {
+            <li class="list-row">
+              <div class="cell-person grow">
+                <app-avatar [name]="item.studentName" />
+                <div class="min0">
+                  <p class="name">{{ item.studentName }}</p>
+                  <p class="sub">{{ item.courseCode || item.courseTitle }} · {{ item.assessmentTitle }}</p>
+                </div>
+              </div>
+              @if (item.isLate) {
+                <app-badge tone="danger">Late</app-badge>
+              } @else {
+                <app-badge [tone]="item.type === 'quiz' ? 'violet' : 'brand'">{{ item.type === 'quiz' ? 'Quiz' : 'Assignment' }}</app-badge>
+              }
+              <span class="text-s text-tertiary when">{{ item.submittedAt | relativeTime }}</span>
+              <a [routerLink]="['/instructor/submissions', item.id]" class="btn btn-primary btn-sm">Grade</a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <!-- Weekly active students & deadlines -->
+    <section class="card side-col" aria-labelledby="weekly-title">
+      <h2 class="h3" id="weekly-title">Weekly active students</h2>
+      <div class="bars">
+        @for (bar of weeklyBars(); track bar.label) {
+          <div class="bar">
+            <div class="bar-label text-s">
+              <span class="text-secondary">{{ bar.label }} ({{ bar.weekStart | date: 'MMM d' }})</span>
+              <span class="text-strong">{{ bar.activeStudents }}</span>
+            </div>
+            <div class="track" role="progressbar" [attr.aria-label]="bar.label" [attr.aria-valuenow]="bar.pct" aria-valuemin="0" aria-valuemax="100">
+              <div class="fill" [appProgressFill]="bar.pct"></div>
+            </div>
+          </div>
+        } @empty {
+          <span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span>
+        }
+      </div>
+
+      <div class="subhead">
+        <h3 class="h4">Upcoming deadlines</h3>
+      </div>
+      @if (data()?.deadlines?.length) {
+        <ul class="list" role="list">
+          @for (d of data()!.deadlines; track d.id) {
+            <li class="deadline-row">
+              <div class="min0">
+                <p class="text-strong truncate">{{ d.title }}</p>
+                <p class="text-s text-tertiary">{{ d.courseCode }} · due {{ d.dueDate | date: 'MMM d, HH:mm' }}</p>
+              </div>
+              <span class="text-s text-secondary">{{ d.submittedCount }}/{{ d.enrolledCount }}</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="text-s text-tertiary">No upcoming published deadlines.</p>
+      }
+    </section>
+  </div>
+
+  <div class="row row-b">
+    <!-- Owned courses -->
+    <section class="card" aria-labelledby="courses-title">
+      <div class="card-head">
+        <div>
+          <h2 class="h3" id="courses-title">Your courses</h2>
+          <p class="text-s text-secondary">Click any course to manage modules, materials, and assessments</p>
+        </div>
+        <a routerLink="/instructor/courses" class="link">Manage all</a>
+      </div>
+
+      @if (!data()) {
+        @for (i of [1, 2, 3]; track i) {
+          <div class="list-row"><span class="skeleton" style="width: 70%"></span></div>
+        }
+      } @else if (data()!.courses.length === 0) {
+        <div class="empty-state">
+          <p class="h4">No courses yet</p>
+          <p>Create your first course to start adding modules and assessments.</p>
+          <a routerLink="/instructor/courses/new" class="btn btn-primary" style="margin-top: 12px">Create course</a>
+        </div>
+      } @else {
+        <ul class="list" role="list">
+          @for (c of data()!.courses; track c.id) {
+            <li class="list-row">
+              <app-course-cover [seed]="c.id" [url]="c.coverImageUrl" />
+              <div class="grow min0">
+                <a [routerLink]="['/instructor/courses', c.id]" class="name course-link">{{ c.title }}</a>
+                <p class="text-s text-tertiary">{{ c.code || 'No code' }} · {{ c.enrolledCount }} students · {{ c.pendingCount ?? 0 }} to grade</p>
+              </div>
+              <div class="progress-col">
+                <span class="text-s text-secondary">{{ c.avgProgress ?? 0 }}% avg</span>
+                <div class="track small"><div class="fill" [appProgressFill]="c.avgProgress ?? 0" progressTone="success"></div></div>
+              </div>
+              <app-badge [tone]="courseStatus[c.status].tone" [dot]="true">{{ courseStatus[c.status].label }}</app-badge>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <!-- At-risk students -->
+    <section class="card" aria-labelledby="risk-title">
+      <div class="card-head">
+        <div>
+          <h2 class="h3" id="risk-title">Students needing attention</h2>
+          <p class="text-s text-secondary">At-risk or inactive across active courses</p>
+        </div>
+        <a routerLink="/instructor/progress" class="link">Monitor all</a>
+      </div>
+
+      @if (data()?.atRisk?.length) {
+        <ul class="list" role="list">
+          @for (s of data()!.atRisk; track s.studentId + s.courseId) {
+            <li class="list-row">
+              <div class="cell-person grow">
+                <app-avatar [name]="s.fullName" [size]="36" />
+                <div class="min0">
+                  <p class="name">{{ s.fullName }}</p>
+                  <p class="sub">{{ s.courseCode || s.courseTitle }} · {{ s.progressPct }}% complete</p>
+                </div>
+              </div>
+              <app-badge [tone]="engagementStatus[s.status].tone" [dot]="true">{{ engagementStatus[s.status].label }}</app-badge>
+            </li>
+          }
+        </ul>
+      } @else {
+        <div class="empty-state">
+          <p class="h4">Everyone is on track</p>
+          <p>No at-risk or inactive students flagged.</p>
+        </div>
+      }
+    </section>
+  </div>
+</div>
