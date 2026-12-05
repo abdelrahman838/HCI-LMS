@@ -39,7 +39,10 @@
         </div>
         <div class="field">
           <label class="field-label" for="as-attempts">Max attempts</label>
-          <input id="as-attempts" type="number" min="1" max="5" step="1" class="input" formControlName="maxAttempts" />
+          <input id="as-attempts" type="number" min="1" max="5" step="1" class="input" formControlName="maxAttempts" [class.invalid]="form.controls.maxAttempts.invalid && (form.controls.maxAttempts.touched || submitted())" />
+          @if (form.controls.maxAttempts.invalid && (form.controls.maxAttempts.touched || submitted())) {
+            <span class="field-error">Enter a number between 1 and 5.</span>
+          }
         </div>
       </div>
 
@@ -50,8 +53,10 @@
         </div>
         <div class="field">
           <label class="field-label" for="as-due">Due date</label>
-          <input id="as-due" type="datetime-local" class="input" formControlName="dueDate" [class.invalid]="form.hasError('dateOrder') || (form.controls.dueDate.invalid && submitted())" />
-          @if (form.hasError('dateOrder')) {
+          <input id="as-due" type="datetime-local" class="input" formControlName="dueDate" [class.invalid]="form.hasError('dateOrder') || (form.controls.dueDate.invalid && (form.controls.dueDate.touched || submitted()))" />
+          @if (form.controls.dueDate.hasError('required') && (form.controls.dueDate.touched || submitted())) {
+            <span class="field-error">Choose a due date.</span>
+          } @else if (form.hasError('dateOrder')) {
             <span class="field-error">Due date must be after Available from.</span>
           }
         </div>
@@ -60,12 +65,18 @@
       <div class="grid-2">
         <div class="field">
           <label class="field-label" for="as-weight">Grade weight</label>
-          <input id="as-weight" type="number" min="0" step="0.5" class="input" formControlName="weight" />
+          <input id="as-weight" type="number" min="0" step="0.5" class="input" formControlName="weight" [class.invalid]="form.controls.weight.invalid && (form.controls.weight.touched || submitted())" />
+          @if (form.controls.weight.invalid && (form.controls.weight.touched || submitted())) {
+            <span class="field-error">Enter a weight between 0 and 1000.</span>
+          }
         </div>
         @if (type() === 'quiz') {
           <div class="field">
             <label class="field-label" for="as-time">Time limit (minutes)</label>
-            <input id="as-time" type="number" min="1" max="300" step="1" class="input" formControlName="timeLimitMinutes" />
+            <input id="as-time" type="number" min="1" max="300" step="1" class="input" formControlName="timeLimitMinutes" [class.invalid]="form.controls.timeLimitMinutes.invalid && (form.controls.timeLimitMinutes.touched || submitted())" />
+            @if (form.controls.timeLimitMinutes.invalid && (form.controls.timeLimitMinutes.touched || submitted())) {
+              <span class="field-error">Enter a time limit between 1 and 300 minutes.</span>
+            }
           </div>
         } @else {
           <div class="field">
@@ -74,7 +85,10 @@
               <input id="as-max" type="number" class="input" [value]="rubricTotal()" readonly />
               <span class="field-hint">Auto-calculated from rubric ({{ rubricTotal() }} pts).</span>
             } @else {
-              <input id="as-max" type="number" min="0.5" step="0.5" class="input" formControlName="maxScore" />
+              <input id="as-max" type="number" min="0.5" step="0.5" class="input" formControlName="maxScore" [class.invalid]="form.controls.maxScore.invalid && (form.controls.maxScore.touched || submitted())" />
+              @if (form.controls.maxScore.invalid && (form.controls.maxScore.touched || submitted())) {
+                <span class="field-error">Max score must be at least 0.5.</span>
+              }
             }
           </div>
         }
@@ -92,7 +106,10 @@
           </div>
           <div class="field">
             <label class="field-label" for="as-size">Max file size (MB)</label>
-            <input id="as-size" type="number" min="1" max="25" step="1" class="input" formControlName="maxFileSizeMb" />
+            <input id="as-size" type="number" min="1" max="25" step="1" class="input" formControlName="maxFileSizeMb" [class.invalid]="form.controls.maxFileSizeMb.invalid && (form.controls.maxFileSizeMb.touched || submitted())" />
+            @if (form.controls.maxFileSizeMb.invalid && (form.controls.maxFileSizeMb.touched || submitted())) {
+              <span class="field-error">Enter a size between 1 and 25 MB.</span>
+            }
           </div>
         </div>
 
@@ -108,12 +125,17 @@
           </div>
           <div formArrayName="rubric" class="rubric-list">
             @for (ctrl of form.controls.rubric.controls; track $index) {
-              <div class="rubric-row" [formGroupName]="$index">
-                <input class="input input-sm grow" formControlName="criterion" placeholder="Criterion (e.g. Code quality)" aria-label="Criterion name" />
-                <input type="number" min="0.5" step="0.5" class="input input-sm pts" formControlName="points" aria-label="Points" />
-                <button type="button" class="icon-btn" aria-label="Remove criterion" (click)="removeRubricRow($index)">
-                  <app-icon name="trash" [size]="16" />
-                </button>
+              <div class="rubric-item" [formGroupName]="$index">
+                <div class="rubric-row">
+                  <input class="input input-sm grow" formControlName="criterion" placeholder="Criterion (e.g. Code quality)" aria-label="Criterion name" [class.invalid]="ctrl.controls.criterion.invalid && (ctrl.controls.criterion.touched || submitted())" />
+                  <input type="number" min="0.5" step="0.5" class="input input-sm pts" formControlName="points" aria-label="Points" [class.invalid]="ctrl.controls.points.invalid && (ctrl.controls.points.touched || submitted())" />
+                  <button type="button" class="icon-btn" aria-label="Remove criterion" (click)="removeRubricRow($index)">
+                    <app-icon name="trash" [size]="16" />
+                  </button>
+                </div>
+                @if ((ctrl.controls.criterion.invalid && (ctrl.controls.criterion.touched || submitted())) || (ctrl.controls.points.invalid && (ctrl.controls.points.touched || submitted()))) {
+                  <span class="field-error">Enter a criterion name and at least 0.5 points.</span>
+                }
               </div>
             } @empty {
               <p class="text-s text-tertiary">No rubric criteria — you can grade with a single total score.</p>
@@ -171,13 +193,19 @@
               </div>
               <div class="field">
                 <label class="field-label" for="q-pts">Points</label>
-                <input id="q-pts" type="number" min="0.5" step="0.5" class="input input-sm" formControlName="points" />
+                <input id="q-pts" type="number" min="0.5" step="0.5" class="input input-sm" formControlName="points" [class.invalid]="questionForm.controls.points.invalid && questionForm.controls.points.touched" />
+                @if (questionForm.controls.points.invalid && questionForm.controls.points.touched) {
+                  <span class="field-error">Points must be at least 0.5.</span>
+                }
               </div>
             </div>
 
             <div class="field">
               <label class="field-label" for="q-text">Question prompt</label>
-              <textarea id="q-text" class="textarea" rows="2" formControlName="questionText" placeholder="Enter your question…"></textarea>
+              <textarea id="q-text" class="textarea" rows="2" formControlName="questionText" placeholder="Enter your question…" [class.invalid]="questionForm.controls.questionText.invalid && questionForm.controls.questionText.touched"></textarea>
+              @if (questionForm.controls.questionText.invalid && questionForm.controls.questionText.touched) {
+                <span class="field-error">Enter a question prompt.</span>
+              }
             </div>
 
             @if (questionForm.controls.type.value === 'mcq') {

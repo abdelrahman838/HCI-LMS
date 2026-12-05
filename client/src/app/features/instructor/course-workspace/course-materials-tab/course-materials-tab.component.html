@@ -1,7 +1,12 @@
 <div class="materials-wrap">
   <form class="add-module card" (submit)="$event.preventDefault(); addModule()">
-    <label class="sr-only" for="new-mod-title">New module title</label>
-    <input id="new-mod-title" class="input input-sm grow" [formControl]="newModuleControl" placeholder="New module title (e.g. Week 3: Trees & Recursion)" maxlength="200" />
+    <div class="grow">
+      <label class="sr-only" for="new-mod-title">New module title</label>
+      <input id="new-mod-title" class="input input-sm" [formControl]="newModuleControl" placeholder="New module title (e.g. Week 3: Trees & Recursion)" maxlength="200" [class.invalid]="newModuleControl.invalid && newModuleControl.touched" />
+      @if (newModuleControl.invalid && newModuleControl.touched) {
+        <span class="field-error">Enter a module title (1–200 characters).</span>
+      }
+    </div>
     <button type="submit" class="btn btn-primary btn-sm" [disabled]="newModuleControl.invalid || addingModule()">
       <app-icon name="plus" [size]="16" /> {{ addingModule() ? 'Adding…' : 'Add module' }}
     </button>

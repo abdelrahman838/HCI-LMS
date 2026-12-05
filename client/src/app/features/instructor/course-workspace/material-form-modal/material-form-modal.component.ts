@@ -86,6 +86,9 @@ const MAX_MATERIAL_BYTES = 25 * 1024 * 1024;
           <div class="field">
             <label class="field-label" for="mat-dur">Estimated duration (min)</label>
             <input id="mat-dur" type="number" min="0" step="1" class="input" formControlName="durationMin" [class.invalid]="invalid('durationMin')" />
+            @if (invalid('durationMin')) {
+              <span class="field-error">Enter 0 or more minutes.</span>
+            }
           </div>
           <div class="field publish-field">
             <span class="field-label">Visibility</span>

@@ -83,7 +83,10 @@
       <div class="grid-2">
         <div class="field">
           <label class="field-label" for="ic-schedule">Schedule <span class="text-tertiary">(optional)</span></label>
-          <input id="ic-schedule" class="input" formControlName="schedule" placeholder="e.g. Mon / Wed 10:00–11:30" />
+          <input id="ic-schedule" class="input" formControlName="schedule" maxlength="200" placeholder="e.g. Mon / Wed 10:00–11:30" [class.invalid]="show('schedule')" />
+          @if (show('schedule')) {
+            <span class="field-error">Keep the schedule under 200 characters.</span>
+          }
         </div>
         <div class="field">
           <label class="field-label" for="ic-penalty">Late penalty (%)</label>
@@ -96,7 +99,10 @@
 
       <div class="field">
         <label class="field-label" for="ic-syllabus">Syllabus summary <span class="text-tertiary">(optional)</span></label>
-        <textarea id="ic-syllabus" class="textarea" formControlName="syllabus" rows="3" maxlength="4000" placeholder="Weekly topics, grading breakdown, or office hours…"></textarea>
+        <textarea id="ic-syllabus" class="textarea" formControlName="syllabus" rows="3" maxlength="4000" placeholder="Weekly topics, grading breakdown, or office hours…" [class.invalid]="show('syllabus')"></textarea>
+        @if (show('syllabus')) {
+          <span class="field-error">Keep the syllabus summary under 4000 characters.</span>
+        }
       </div>
 
       <div class="field">

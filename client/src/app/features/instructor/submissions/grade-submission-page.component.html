@@ -87,8 +87,11 @@
                 @if (questionControls.get(q.id); as ctrl) {
                   <label class="q-score-row">
                     <span class="text-s text-secondary">Points (max {{ q.points }}):</span>
-                    <input type="number" [min]="0" [max]="q.points" step="0.5" class="input input-sm pts-input" [formControl]="ctrl" />
+                    <input type="number" [min]="0" [max]="q.points" step="0.5" class="input input-sm pts-input" [formControl]="ctrl" [class.invalid]="ctrl.invalid && ctrl.touched" />
                   </label>
+                  @if (ctrl.invalid && ctrl.touched) {
+                    <span class="field-error">Enter points between 0 and {{ q.points }}.</span>
+                  }
                 }
               </div>
             }
@@ -122,10 +125,13 @@
                         }
                       </div>
                       <div class="score-input-wrap">
-                        <input type="number" [min]="0" [max]="c.points" step="0.5" class="input input-sm pts-input" [formControl]="ctrl" [attr.aria-label]="c.criterion + ' score'" />
+                        <input type="number" [min]="0" [max]="c.points" step="0.5" class="input input-sm pts-input" [formControl]="ctrl" [class.invalid]="ctrl.invalid && ctrl.touched" [attr.aria-label]="c.criterion + ' score'" />
                         <span class="text-s text-tertiary">/ {{ c.points }}</span>
                       </div>
                     </div>
+                    @if (ctrl.invalid && ctrl.touched) {
+                      <span class="field-error">Score for "{{ c.criterion }}" must be between 0 and {{ c.points }}.</span>
+                    }
                   }
                 }
               </div>
@@ -136,7 +142,10 @@
               @if (form.controls.score.value !== null && form.controls.score.value !== rubricSum()) {
                 <div class="field">
                   <label class="field-label" for="g-reason">Override reason</label>
-                  <input id="g-reason" class="input" formControlName="overrideReason" placeholder="Explain why the rubric total was adjusted" />
+                  <input id="g-reason" class="input" formControlName="overrideReason" placeholder="Explain why the rubric total was adjusted" [class.invalid]="!form.controls.overrideReason.value.trim() && form.controls.overrideReason.touched" />
+                  @if (!form.controls.overrideReason.value.trim() && form.controls.overrideReason.touched) {
+                    <span class="field-error">Provide a reason when overriding the rubric total.</span>
+                  }
                 </div>
               }
             } @else {

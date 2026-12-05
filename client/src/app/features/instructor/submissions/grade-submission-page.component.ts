@@ -108,6 +108,11 @@ export class GradeSubmissionPageComponent implements OnInit {
         }));
         const sum = payload.rubricScores.reduce((s, r) => s + r.points, 0);
         if (v.score !== null && Number(v.score) !== sum) {
+          if (!v.overrideReason.trim()) {
+            this.form.controls.overrideReason.markAsTouched();
+            this.saveError.set('Give a reason when overriding the rubric total.');
+            return;
+          }
           payload.score = Number(v.score);
           payload.overrideReason = v.overrideReason.trim();
         }
