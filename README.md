@@ -16,7 +16,10 @@ A modular, full-stack application setup tailored for Human-Computer Interaction 
 │   │   │   │   └── services/     # Core services (e.g. api.service.ts)
 │   │   │   ├── shared/         # Reusable UI components, pipes, directives
 │   │   │   └── features/       # Feature pages & views
-│   │   │       └── home/       # Starter Home Component
+│   │   │       ├── auth/       # Login, registration, and pending approval
+│   │   │       ├── student/    # Student learning portal
+│   │   │       ├── instructor/ # Course authoring and grading
+│   │   │       └── admin/     # User, course, and enrollment management
 │   │   ├── environments/       # Environment configs (dev & prod)
 │   │   ├── index.html
 │   │   ├── main.ts
@@ -82,3 +85,13 @@ npm run dev
 - The Angular client is pre-configured with `provideHttpClient()` and a global `errorInterceptor`.
 - See [api.service.ts](file:///client/src/app/core/services/api.service.ts) for an example service calling the backend API.
 - Environment variables for API URLs are configured in [environment.development.ts](file:///client/src/environments/environment.development.ts).
+
+## 🎓 Student Portal
+
+Students can select **Student** on the registration page. New accounts require administrator approval before they can sign in to the protected `/student` portal. Active students can:
+
+- Review their dashboard, courses, upcoming deadlines, and released grades.
+- Open published course materials and mark lessons complete.
+- Upload assignment files and submit multiple attempts when permitted.
+- Take timed quizzes with saved answers.
+- Track course completion, assessment grades, and weekly learning activity.
