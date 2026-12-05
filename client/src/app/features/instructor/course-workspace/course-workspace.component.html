@@ -1,0 +1,91 @@
+<div class="page">
+  <div>
+    <a routerLink="/instructor/courses" class="back-link">
+      <app-icon name="arrow-left" [size]="16" /> Back to my courses
+    </a>
+  </div>
+
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">
+      <app-icon name="alert-triangle" [size]="18" />
+      <div class="grow">{{ error() }}</div>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="load()">Try again</button>
+    </div>
+  } @else if (loading() && !course()) {
+    <section class="card"><span class="skeleton" style="width: 45%; height: 28px"></span></section>
+  } @else if (course(); as c) {
+    <section class="card header-card">
+      <div class="header-main">
+        <app-course-cover [seed]="c.id" [url]="c.coverImageUrl" />
+        <div class="grow min0">
+          <div class="title-row">
+            <h2 class="h1">{{ c.title }}</h2>
+            <app-badge [tone]="statusBadge[c.status].tone" [dot]="true">{{ statusBadge[c.status].label }}</app-badge>
+          </div>
+          <p class="text-secondary">
+            {{ c.code || 'No code' }} · {{ c.category || 'Uncategorized' }} · {{ dateRange(c.startDate, c.endDate) }} · {{ plural(c.enrolledCount, 'enrolled student') }}
+          </p>
+        </div>
+        <div class="header-actions">
+          <a [routerLink]="['/instructor/courses', c.id, 'edit']" class="btn btn-secondary">
+            <app-icon name="pencil" [size]="16" /> Edit details
+          </a>
+          <a routerLink="/instructor/progress" [queryParams]="{ courseId: c.id }" class="btn btn-secondary">
+            <app-icon name="bar-chart" [size]="16" /> Student progress
+          </a>
+          @if (c.status === 'draft') {
+            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="publish()">
+              {{ busy() ? 'Publishing…' : 'Publish course' }}
+            </button>
+          } @else if (c.status === 'published') {
+            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="unpublish(false)">
+              Unpublish
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (checklistError().length) {
+        <div class="alert alert-warning" role="alert" style="margin-top: 16px">
+          <app-icon name="alert-triangle" [size]="18" />
+          <div>
+            <strong>Before publishing this course:</strong>
+            <ul class="checklist">
+              @for (item of checklistError(); track item) {
+                <li>{{ formatChecklistItem(item) }}</li>
+              }
+            </ul>
+          </div>
+        </div>
+      }
+    </section>
+
+    <nav class="tabs" aria-label="Course workspace sections">
+      <button type="button" class="tab" [class.active]="tab() === 'materials'" (click)="tab.set('materials')">
+        Materials &amp; Modules ({{ modules().length }})
+      </button>
+      <button type="button" class="tab" [class.active]="tab() === 'assessments'" (click)="tab.set('assessments')">
+        Assessments
+      </button>
+    </nav>
+
+    @if (tab() === 'materials') {
+      <app-course-materials-tab [courseId]="c.id" [modules]="modules()" (changed)="load()" />
+    } @else {
+      <app-course-assessments-tab [courseId]="c.id" [modules]="modules()" [unassigned]="unassignedAssessments()" (changed)="load()" />
+    }
+  }
+</div>
+
+@if (confirmUnpublish() && course(); as c) {
+  <app-confirm-dialog
+    title="Unpublish course?"
+    [message]="c.enrolledCount + ' enrolled students will lose access until you publish this course again.'"
+    confirmLabel="Unpublish"
+    tone="warning"
+    icon="alert-triangle"
+    [busy]="busy()"
+    (cancel)="confirmUnpublish.set(false)"
+    (confirm)="unpublish(true)"
+  />
+}

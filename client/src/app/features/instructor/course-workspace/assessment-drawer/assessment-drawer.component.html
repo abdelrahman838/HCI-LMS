@@ -1,0 +1,226 @@
+<app-drawer [title]="drawerTitle()" [subtitle]="detail()?.isPublished ? 'Published to students' : 'Draft assessment'" [width]="640" (closed)="closed.emit()">
+  @if (loading()) {
+    <div class="loading">
+      <span class="skeleton" style="width: 40%"></span>
+      <span class="skeleton" style="height: 44px"></span>
+      <span class="skeleton" style="height: 80px"></span>
+    </div>
+  } @else {
+    <form id="assessment-form" class="form" [formGroup]="form" (ngSubmit)="save(false)" novalidate>
+      @if (error()) {
+        <div class="alert alert-danger" role="alert">
+          <app-icon name="alert-triangle" [size]="18" />
+          <div>{{ error() }}</div>
+        </div>
+      }
+
+      <div class="field">
+        <label class="field-label" for="as-title">Title</label>
+        <input id="as-title" class="input" formControlName="title" maxlength="200" placeholder="e.g. Lab 2: Binary Search Trees" [class.invalid]="form.controls.title.invalid && (form.controls.title.touched || submitted())" />
+        @if (form.controls.title.invalid && (form.controls.title.touched || submitted())) {
+          <span class="field-error">Enter an assessment title.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="as-desc">Instructions <span class="text-tertiary">(optional)</span></label>
+        <textarea id="as-desc" class="textarea" formControlName="description" rows="3" placeholder="Provide submission guidelines, formatting notes, or quiz coverage…"></textarea>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="field-label" for="as-mod">Module <span class="text-tertiary">(optional)</span></label>
+          <select id="as-mod" class="select" formControlName="moduleId">
+            <option value="">Unassigned</option>
+            @for (m of modules(); track m.id) {
+              <option [value]="m.id">{{ m.title }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="as-attempts">Max attempts</label>
+          <input id="as-attempts" type="number" min="1" max="5" step="1" class="input" formControlName="maxAttempts" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="field-label" for="as-from">Available from <span class="text-tertiary">(optional)</span></label>
+          <input id="as-from" type="datetime-local" class="input" formControlName="availableFrom" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="as-due">Due date</label>
+          <input id="as-due" type="datetime-local" class="input" formControlName="dueDate" [class.invalid]="form.hasError('dateOrder') || (form.controls.dueDate.invalid && submitted())" />
+          @if (form.hasError('dateOrder')) {
+            <span class="field-error">Due date must be after Available from.</span>
+          }
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="field-label" for="as-weight">Grade weight</label>
+          <input id="as-weight" type="number" min="0" step="0.5" class="input" formControlName="weight" />
+        </div>
+        @if (type() === 'quiz') {
+          <div class="field">
+            <label class="field-label" for="as-time">Time limit (minutes)</label>
+            <input id="as-time" type="number" min="1" max="300" step="1" class="input" formControlName="timeLimitMinutes" />
+          </div>
+        } @else {
+          <div class="field">
+            <label class="field-label" for="as-max">Max score</label>
+            @if (form.controls.rubric.length > 0) {
+              <input id="as-max" type="number" class="input" [value]="rubricTotal()" readonly />
+              <span class="field-hint">Auto-calculated from rubric ({{ rubricTotal() }} pts).</span>
+            } @else {
+              <input id="as-max" type="number" min="0.5" step="0.5" class="input" formControlName="maxScore" />
+            }
+          </div>
+        }
+      </div>
+
+      @if (type() === 'assignment') {
+        <div class="grid-2">
+          <div class="field">
+            <span class="field-label">Allowed file types</span>
+            <div class="chips">
+              @for (ft of fileTypes; track ft) {
+                <button type="button" class="chip" [class.active]="allowedTypes().includes(ft)" (click)="toggleFileType(ft)">{{ ft }}</button>
+              }
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="as-size">Max file size (MB)</label>
+            <input id="as-size" type="number" min="1" max="25" step="1" class="input" formControlName="maxFileSizeMb" />
+          </div>
+        </div>
+
+        <section class="subpanel">
+          <div class="subpanel-head">
+            <div>
+              <h3 class="h4">Grading rubric</h3>
+              <p class="text-s text-tertiary">Optional criteria used when grading submissions.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="addRubricRow()">
+              <app-icon name="plus" [size]="14" /> Add criterion
+            </button>
+          </div>
+          <div formArrayName="rubric" class="rubric-list">
+            @for (ctrl of form.controls.rubric.controls; track $index) {
+              <div class="rubric-row" [formGroupName]="$index">
+                <input class="input input-sm grow" formControlName="criterion" placeholder="Criterion (e.g. Code quality)" aria-label="Criterion name" />
+                <input type="number" min="0.5" step="0.5" class="input input-sm pts" formControlName="points" aria-label="Points" />
+                <button type="button" class="icon-btn" aria-label="Remove criterion" (click)="removeRubricRow($index)">
+                  <app-icon name="trash" [size]="16" />
+                </button>
+              </div>
+            } @empty {
+              <p class="text-s text-tertiary">No rubric criteria — you can grade with a single total score.</p>
+            }
+          </div>
+        </section>
+      }
+    </form>
+
+    @if (type() === 'quiz') {
+      <section class="subpanel questions-panel">
+        <div class="subpanel-head">
+          <div>
+            <h3 class="h4">Quiz questions ({{ questions().length }})</h3>
+            <p class="text-s text-tertiary">
+              @if (!detail()) {
+                Save the quiz draft first, then add MCQ, True/False, or Short Answer questions.
+              } @else {
+                Questions are saved immediately to this quiz.
+              }
+            </p>
+          </div>
+        </div>
+
+        @if (detail()) {
+          @for (q of questions(); track q.id; let qi = $index) {
+            <div class="q-item">
+              <div class="q-top">
+                <app-badge tone="violet">{{ q.type === 'true_false' ? 'True/False' : q.type === 'short_answer' ? 'Short Answer' : 'MCQ' }}</app-badge>
+                <span class="text-strong grow">Q{{ qi + 1 }}. {{ q.questionText }}</span>
+                <span class="text-s text-secondary">{{ q.points }} pts</span>
+                <button type="button" class="icon-btn" aria-label="Delete question" (click)="removeQuestion(q)">
+                  <app-icon name="trash" [size]="16" />
+                </button>
+              </div>
+              @if (q.options.length) {
+                <ul class="q-opts">
+                  @for (opt of q.options; track $index) {
+                    <li [class.correct]="$index === q.correctOptionIndex">{{ opt }}</li>
+                  }
+                </ul>
+              }
+            </div>
+          }
+
+          <form class="q-builder" [formGroup]="questionForm" (ngSubmit)="addQuestion()">
+            <div class="grid-2">
+              <div class="field">
+                <label class="field-label" for="q-type">Question type</label>
+                <select id="q-type" class="select select-sm" formControlName="type">
+                  <option value="mcq">Multiple choice</option>
+                  <option value="true_false">True / False</option>
+                  <option value="short_answer">Short answer (manual grade)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="q-pts">Points</label>
+                <input id="q-pts" type="number" min="0.5" step="0.5" class="input input-sm" formControlName="points" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="q-text">Question prompt</label>
+              <textarea id="q-text" class="textarea" rows="2" formControlName="questionText" placeholder="Enter your question…"></textarea>
+            </div>
+
+            @if (questionForm.controls.type.value === 'mcq') {
+              <div class="mcq-opts">
+                <span class="field-label">Options (mark the correct answer)</span>
+                @for (opt of [
+                  { key: 'optionA', idx: 0, label: 'Option A' },
+                  { key: 'optionB', idx: 1, label: 'Option B' },
+                  { key: 'optionC', idx: 2, label: 'Option C (optional)' },
+                  { key: 'optionD', idx: 3, label: 'Option D (optional)' }
+                ]; track opt.key) {
+                  <label class="opt-row">
+                    <input type="radio" name="correctOptionIndex" [value]="opt.idx" formControlName="correctOptionIndex" />
+                    <input class="input input-sm grow" [formControlName]="opt.key" [placeholder]="opt.label" />
+                  </label>
+                }
+              </div>
+            } @else if (questionForm.controls.type.value === 'true_false') {
+              <div class="field">
+                <span class="field-label">Correct answer</span>
+                <div class="tf-row">
+                  <label><input type="radio" name="correctOptionIndex" [value]="0" formControlName="correctOptionIndex" /> True</label>
+                  <label><input type="radio" name="correctOptionIndex" [value]="1" formControlName="correctOptionIndex" /> False</label>
+                </div>
+              </div>
+            }
+
+            <button type="submit" class="btn btn-secondary btn-sm" [disabled]="addingQuestion() || questionForm.invalid">
+              <app-icon name="plus" [size]="14" /> {{ addingQuestion() ? 'Adding…' : 'Add question' }}
+            </button>
+          </form>
+        }
+      </section>
+    }
+  }
+
+  <ng-container drawer-footer>
+    <button type="button" class="btn btn-secondary" (click)="closed.emit()">Close</button>
+    @if (detail() && !detail()!.isPublished) {
+      <button type="button" class="btn btn-secondary" [disabled]="saving()" (click)="publishNow()">Publish</button>
+    }
+    <button type="submit" form="assessment-form" class="btn btn-primary" [disabled]="loading() || saving()">
+      {{ saving() ? 'Saving…' : detail() ? 'Save changes' : 'Save draft' }}
+    </button>
+  </ng-container>
+</app-drawer>

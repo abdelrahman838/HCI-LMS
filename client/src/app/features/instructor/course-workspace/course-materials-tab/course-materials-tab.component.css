@@ -1,0 +1,23 @@
+.materials-wrap { display: flex; flex-direction: column; gap: 20px; }
+.add-module { display: flex; align-items: center; gap: 12px; padding: 16px 20px; }
+.grow { flex: 1; min-width: 0; }
+.min0 { min-width: 0; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.module-card { padding: 20px 24px; }
+.module-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 16px; border-bottom: 1px solid var(--border-default); }
+.rename-form { display: flex; align-items: center; gap: 8px; }
+.module-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.mat-list { list-style: none; margin: 0; padding: 0; }
+.mat-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-default);
+}
+.mat-row:last-child { border-bottom: 0; }
+.status-toggle { border: 0; padding: 0; background: transparent; cursor: pointer; }
+.mat-actions { display: flex; align-items: center; gap: 2px; }
+.empty-state.compact { padding: 24px 12px; }
