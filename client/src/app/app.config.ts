@@ -7,6 +7,8 @@ import { AdminApi } from './core/api/admin-api';
 import { HttpAdminApi } from './core/api/http-admin-api';
 import { InstructorApi } from './core/api/instructor-api';
 import { HttpInstructorApi } from './core/api/http-instructor-api';
+import { StudentApi } from './core/api/student-api';
+import { HttpStudentApi } from './core/api/http-student-api';
 
 import { routes } from './app.routes';
 
@@ -17,5 +19,6 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
     { provide: AdminApi, useClass: HttpAdminApi },
     { provide: InstructorApi, useClass: HttpInstructorApi },
+    { provide: StudentApi, useClass: HttpStudentApi },
   ]
 };
