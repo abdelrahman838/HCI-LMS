@@ -1,0 +1,47 @@
+<div class="page">
+  @if (error()) {
+    <div class="alert alert-danger" role="alert"><p class="grow">{{ error() }}</p><button class="btn btn-secondary btn-sm" type="button" (click)="load()">Try again</button></div>
+  }
+  <section class="card intro">
+    <div><h2 class="h3">Your courses</h2><p class="text-secondary">Open course materials and continue your learning.</p></div>
+    <div class="filters">
+      <label class="sr-only" for="course-search">Search courses</label>
+      <input id="course-search" class="input" type="search" placeholder="Search title or code" [value]="search()" (input)="updateSearch($any($event.target).value)" />
+      <label class="sr-only" for="course-status">Filter courses</label>
+      <select id="course-status" class="input" [value]="status()" (change)="updateStatus($any($event.target).value)">
+        <option value="all">All courses ({{ counts().all }})</option>
+        <option value="in_progress">In progress ({{ counts().inProgress }})</option>
+        <option value="completed">Completed ({{ counts().completed }})</option>
+      </select>
+    </div>
+  </section>
+
+  @if (loading()) {
+    <div class="grid">@for (i of [1, 2, 3]; track i) { <article class="card skeleton-card"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></article> }</div>
+  } @else if (courses().length) {
+    <div class="grid">
+      @for (course of courses(); track course.id) {
+        <article class="card course">
+          <div class="cover" [class.cover-alt]="!course.coverUrl">
+            @if (course.coverUrl) { <img [src]="course.coverUrl" [alt]="course.title + ' cover'" /> } @else { <span>{{ course.code || 'ED' }}</span> }
+            @if (course.isCompleted) { <span class="complete">Completed</span> }
+          </div>
+          <div class="course-body">
+            <p class="overline">{{ course.category || 'Course' }} · {{ course.code || 'No code' }}</p>
+            <h2 class="h4">{{ course.title }}</h2>
+            <p class="text-s text-secondary">{{ course.instructorName || 'Instructor not assigned' }}</p>
+            <div class="progress-label"><span class="text-s text-secondary">{{ course.completedMaterials }} of {{ course.lessonCount }} materials completed</span><strong>{{ course.progressPct }}%</strong></div>
+            <div class="track" role="progressbar" [attr.aria-label]="course.title + ' progress'" [attr.aria-valuenow]="course.progressPct" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="course.progressPct"></span></div>
+            <a class="btn btn-primary btn-block" [routerLink]="['/student/courses', course.id]">{{ course.isCompleted ? 'Review course' : 'Open course' }}</a>
+          </div>
+        </article>
+      }
+    </div>
+  } @else {
+    <div class="card empty-state">
+      <h2 class="h3">{{ search() ? 'No matching courses' : 'No courses available yet' }}</h2>
+      <p>{{ search() ? 'Try another course title or code.' : 'Courses you are enrolled in will appear here after they are published.' }}</p>
+      @if (search() || status() !== 'all') { <button class="btn btn-secondary" type="button" (click)="search.set(''); status.set('all'); load()">Clear filters</button> }
+    </div>
+  }
+</div>
