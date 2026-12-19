@@ -32,11 +32,11 @@
           <div class="grow min0">
             <a class="course-title" [routerLink]="['/student/courses', course.courseId]">{{ course.title }}</a>
             <p class="text-s text-secondary">{{ course.code || 'Course' }} · {{ course.instructorName || 'Instructor' }}</p>
-            <div class="track" role="progressbar" [attr.aria-label]="course.title + ' completion'" [attr.aria-valuenow]="course.progressPct" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="course.progressPct"></span></div>
+            <mat-progress-bar mode="determinate" [value]="course.progressPct" [attr.aria-label]="course.title + ' completion'"></mat-progress-bar>
             <p class="text-s text-secondary">{{ course.completedMaterials }} / {{ course.totalMaterials }} materials complete</p>
           </div>
           <div class="grade-col"><strong>{{ course.gradePct === null ? '—' : course.gradePct + '%' }}</strong><span class="text-s text-secondary">{{ course.letter || course.status.replace('_', ' ') }}</span></div>
-          <button type="button" class="btn btn-secondary btn-sm" (click)="showGrades(course.courseId)">Grades</button>
+          <button type="button" mat-stroked-button (click)="showGrades(course.courseId)">Grades</button>
         </article>
       } @empty {
         <div class="empty-state"><h3 class="h4">No course progress yet</h3><p>Enrolled courses will show up here.</p></div>

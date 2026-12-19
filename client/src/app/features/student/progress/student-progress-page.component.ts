@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { MatButtonModule } from '@angular/material/button';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { StudentApi } from '../../../core/api/student-api';
@@ -8,7 +10,7 @@ import { StudentCourseGrades, StudentCourseProgress } from '../../../core/models
 @Component({
   selector: 'app-student-progress-page',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, MatButtonModule, MatProgressBarModule],
   templateUrl: './student-progress-page.component.html',
   styleUrl: './student-progress-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

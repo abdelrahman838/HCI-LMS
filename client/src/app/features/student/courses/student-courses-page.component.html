@@ -31,8 +31,8 @@
             <h2 class="h4">{{ course.title }}</h2>
             <p class="text-s text-secondary">{{ course.instructorName || 'Instructor not assigned' }}</p>
             <div class="progress-label"><span class="text-s text-secondary">{{ course.completedMaterials }} of {{ course.lessonCount }} materials completed</span><strong>{{ course.progressPct }}%</strong></div>
-            <div class="track" role="progressbar" [attr.aria-label]="course.title + ' progress'" [attr.aria-valuenow]="course.progressPct" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="course.progressPct"></span></div>
-            <a class="btn btn-primary btn-block" [routerLink]="['/student/courses', course.id]">{{ course.isCompleted ? 'Review course' : 'Open course' }}</a>
+            <mat-progress-bar mode="determinate" [value]="course.progressPct" [attr.aria-label]="course.title + ' progress'"></mat-progress-bar>
+            <a mat-flat-button class="btn-block" [routerLink]="['/student/courses', course.id]">{{ course.isCompleted ? 'Review course' : 'Open course' }}</a>
           </div>
         </article>
       }

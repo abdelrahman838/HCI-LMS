@@ -19,7 +19,7 @@
         <h2 class="h3">Welcome back</h2>
         <p class="text-secondary">Continue a course, check upcoming work, and keep building your progress.</p>
       </div>
-      <a routerLink="/student/courses" class="btn btn-primary">Go to my courses</a>
+      <a mat-flat-button routerLink="/student/courses">Go to my courses</a>
     </section>
 
     <section class="stat-grid" aria-label="Learning statistics">
@@ -44,9 +44,7 @@
                   <a class="course-title" [routerLink]="['/student/courses', course.courseId]">{{ course.title }}</a>
                   <p class="text-s text-secondary">{{ course.code || 'Course' }} · {{ course.instructorName || 'Instructor' }}</p>
                   @if (course.lastMaterial) { <p class="text-s text-tertiary">Last opened: {{ course.lastMaterial.title }}</p> }
-                  <div class="track" role="progressbar" [attr.aria-label]="course.title + ' completion'" [attr.aria-valuenow]="course.progressPct" aria-valuemin="0" aria-valuemax="100">
-                    <span class="fill" [style.width.%]="course.progressPct"></span>
-                  </div>
+                  <mat-progress-bar mode="determinate" [value]="course.progressPct" [attr.aria-label]="course.title + ' completion'"></mat-progress-bar>
                 </div>
                 <span class="percent">{{ course.progressPct }}%</span>
               </li>

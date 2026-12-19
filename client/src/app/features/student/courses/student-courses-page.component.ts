@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { StudentApi } from '../../../core/api/student-api';
@@ -7,7 +9,7 @@ import { StudentCourseCard } from '../../../core/models/student.models';
 @Component({
   selector: 'app-student-courses-page',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, MatButtonModule, MatProgressBarModule],
   templateUrl: './student-courses-page.component.html',
   styleUrl: './student-courses-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
