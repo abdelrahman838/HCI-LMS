@@ -119,8 +119,16 @@ export class StudentCourseDetailComponent implements OnInit {
     });
   }
 
+  readonly mockDocumentUrl = '/mock-document.pdf';
+
   fileUrl(path: string | null): string | null {
     if (!path) return null;
     return /^https?:\/\//i.test(path) ? path : new URL(path, new URL(environment.apiUrl, location.origin)).href;
+  }
+
+  documentUrl(material: StudentMaterial): string {
+    const isPdf = /pdf/i.test(material.fileType ?? '') || /\.pdf(?:$|\?)/i.test(material.fileUrl ?? '');
+    if (isPdf) return this.mockDocumentUrl;
+    return this.fileUrl(material.fileUrl) ?? this.mockDocumentUrl;
   }
 }
