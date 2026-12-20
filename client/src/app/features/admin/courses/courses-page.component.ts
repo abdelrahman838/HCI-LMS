@@ -169,13 +169,6 @@ export class CoursesPageComponent {
     return [
       { label: 'Duplicate', icon: 'copy', action: () => this.duplicate(course) },
       {
-        label: 'View as student',
-        icon: 'eye',
-        disabled: true,
-        hint: 'Available once the student course pages are built.',
-        action: () => undefined,
-      },
-      {
         label: 'Delete course',
         icon: 'trash',
         tone: 'danger',

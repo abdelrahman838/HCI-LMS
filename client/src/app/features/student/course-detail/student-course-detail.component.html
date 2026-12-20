@@ -67,10 +67,14 @@
           } @else if (m.type === 'reading') {
             <article class="reading">{{ m.body }}</article>
           } @else if (m.type === 'video' && m.url) {
-            <video class="media" controls [src]="fileUrl(m.url)">Your browser does not support embedded video.</video>
+            @if (embedUrl(); as embed) {
+              <iframe class="media embed" [src]="embed" [title]="m.title" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+            } @else {
+              <video class="media" controls [src]="fileUrl(m.url)">Your browser does not support embedded video.</video>
+            }
             <a [href]="fileUrl(m.url)" target="_blank" rel="noopener noreferrer">Open video in a new tab</a>
           } @else if (m.type === 'file' && m.fileUrl) {
-            <div class="file-card"><p class="text-strong">{{ m.fileType || 'Course file' }}</p><p class="text-s text-secondary">{{ m.fileSizeBytes ? (m.fileSizeBytes / 1024 / 1024 | number: '1.1-1') + ' MB' : '' }}</p><a class="btn btn-primary" [href]="documentUrl(m)" target="_blank" rel="noopener noreferrer">Open document</a></div>
+            <div class="file-card"><p class="text-strong">{{ m.fileType || 'Course file' }}</p><p class="text-s text-secondary">{{ m.fileSizeBytes ? (m.fileSizeBytes / 1024 / 1024 | number: '1.1-1') + ' MB' : '' }}</p><a class="btn btn-primary" [href]="fileUrl(m.fileUrl)" target="_blank" rel="noopener noreferrer">Open document</a></div>
           } @else if (m.type === 'link' && m.url) {
             <p class="text-secondary">This material opens an external learning resource.</p><a class="btn btn-primary" [href]="m.url" target="_blank" rel="noopener noreferrer">Open resource</a>
           }

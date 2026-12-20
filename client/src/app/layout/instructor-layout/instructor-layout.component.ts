@@ -4,7 +4,6 @@ import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, Ro
 import { filter } from 'rxjs';
 import { InstructorEventsService } from '../../core/services/instructor-events.service';
 import { SessionService } from '../../core/services/session.service';
-import { ToastService } from '../../core/services/toast.service';
 import { AvatarComponent } from '../../shared/ui/avatar/avatar.component';
 import { IconComponent, IconName } from '../../shared/ui/icon/icon.component';
 import { ToastContainerComponent } from '../../shared/ui/toast/toast-container.component';
@@ -29,7 +28,6 @@ export class InstructorLayoutComponent implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
-  private toast = inject(ToastService);
   readonly events = inject(InstructorEventsService);
   readonly session = inject(SessionService);
 
@@ -66,10 +64,6 @@ export class InstructorLayoutComponent implements OnInit {
   logout(): void {
     this.session.logout();
     this.router.navigate(['/login']);
-  }
-
-  notYetAvailable(feature: string): void {
-    this.toast.info(`${feature} isn't available yet.`);
   }
 
   private updateHeader(): void {

@@ -128,8 +128,6 @@
 .crumbs { color: var(--text-tertiary); }
 .global-search { width: 280px; }
 .global-search .input { height: 40px; background: var(--bg-subtle); border-color: transparent; }
-.bell { position: relative; width: 40px; height: 40px; }
-.bell .dot { position: absolute; top: 8px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--brand-accent); border: 2px solid #fff; }
 .me { display: flex; align-items: center; gap: 10px; padding-left: 16px; border-left: 1px solid var(--border-default); }
 .menu-btn { display: none; }
 
@@ -159,6 +157,6 @@
 @media (max-width: 640px) {
   .topbar { padding: 12px 16px; gap: 8px; }
   .content { padding: 20px 16px 40px; }
-  .me-text, .bell { display: none; }
+  .me-text { display: none; }
   .me { padding-left: 0; border-left: 0; }
 }

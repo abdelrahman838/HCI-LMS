@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { apiErrorMessage } from '../../../core/api/api-error';
@@ -16,7 +17,7 @@ import { ToastService } from '../../../core/services/toast.service';
 @Component({
   selector: 'app-student-assessments-page',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, ReactiveFormsModule],
   templateUrl: './student-assessments-page.component.html',
   styleUrl: './student-assessments-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,12 +33,17 @@ export class StudentAssessmentsPageComponent implements OnInit {
   selected = signal<StudentAssessment | null>(null);
   detail = signal<StudentAssessmentDetail | null>(null);
   assignment = signal<StudentAssignmentState | null>(null);
-  uploaded = signal<StudentUploadedFile[]>([]);
   attempt = signal<StudentQuizAttempt | null>(null);
   quizResult = signal<{ message: string; score: number | null; maxScore: number } | null>(null);
   remainingSeconds = signal<number | null>(null);
-  comment = signal('');
-  ownWork = signal(false);
+  fileError = signal<string | null>(null);
+
+  submissionForm = new FormGroup({
+    files: new FormControl<StudentUploadedFile[]>([], { nonNullable: true, validators: [Validators.required] }),
+    comment: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(2000)] }),
+    ownWork: new FormControl(false, { nonNullable: true, validators: [Validators.requiredTrue] }),
+  });
+
   filter = signal('to_do');
   loading = signal(true);
   busy = signal(false);
@@ -77,9 +83,7 @@ export class StudentAssessmentsPageComponent implements OnInit {
     this.selected.set(item);
     this.detail.set(null);
     this.assignment.set(null);
-    this.uploaded.set([]);
-    this.comment.set('');
-    this.ownWork.set(false);
+    this.resetSubmission();
     this.attempt.set(null);
     this.quizResult.set(null);
     this.api.getAssessment(item.id).subscribe({
@@ -102,6 +106,8 @@ export class StudentAssessmentsPageComponent implements OnInit {
     input.value = '';
     const detail = this.detail();
     if (!detail || files.length === 0) return;
+    const assessmentId = this.selected()?.id;
+    this.fileError.set(null);
 
     const allowed = (detail.allowedFileTypes ?? []).map((type) => type.toUpperCase());
     const maxSize = (detail.maxFileSizeMb ?? 25) * 1024 * 1024;
@@ -110,15 +116,18 @@ export class StudentAssessmentsPageComponent implements OnInit {
       return (allowed.length > 0 && !allowed.includes(extension)) || file.size > maxSize;
     });
     if (invalid) {
-      this.toast.error(`"${invalid.name}" has an unsupported file type or is larger than ${detail.maxFileSizeMb ?? 25} MB.`);
+      this.fileError.set(`"${invalid.name}" has an unsupported file type or is larger than ${detail.maxFileSizeMb ?? 25} MB.`);
       return;
     }
 
     this.busy.set(true);
     forkJoin(files.map((file) => this.api.uploadFile(file))).subscribe({
       next: (results) => {
-        this.uploaded.update((existing) => [...existing, ...results]);
         this.busy.set(false);
+        // Ignore the result if the student switched to another assessment meanwhile.
+        if (this.selected()?.id !== assessmentId) return;
+        const control = this.submissionForm.controls.files;
+        control.setValue([...control.value, ...results]);
         this.toast.success(`${results.length} file${results.length === 1 ? '' : 's'} uploaded.`);
       },
       error: (err) => {
@@ -129,18 +138,33 @@ export class StudentAssessmentsPageComponent implements OnInit {
   }
 
   removeFile(fileId: string): void {
-    this.uploaded.update((files) => files.filter((file) => file.fileId !== fileId));
+    const control = this.submissionForm.controls.files;
+    control.setValue(control.value.filter((file) => file.fileId !== fileId));
+    control.markAsTouched();
+  }
+
+  showError(name: 'files' | 'comment' | 'ownWork'): boolean {
+    const control = this.submissionForm.controls[name];
+    return control.invalid && control.touched;
+  }
+
+  private resetSubmission(): void {
+    this.submissionForm.reset();
+    this.fileError.set(null);
   }
 
   submitAssignment(): void {
     const assessment = this.selected();
     const state = this.assignment();
-    if (!assessment || !state?.canSubmit || !this.uploaded().length || !this.ownWork() || this.busy()) return;
+    if (!assessment || !state?.canSubmit || this.busy()) return;
+    this.submissionForm.markAllAsTouched();
+    if (this.submissionForm.invalid) return;
+    const { files, comment } = this.submissionForm.getRawValue();
     this.busy.set(true);
-    this.api.submitAssignment(assessment.id, this.uploaded().map((file) => file.fileId), this.comment()).subscribe({
+    this.api.submitAssignment(assessment.id, files.map((file) => file.fileId), comment.trim()).subscribe({
       next: () => {
         this.busy.set(false);
-        this.uploaded.set([]);
+        this.resetSubmission();
         this.toast.success('Assignment submitted successfully.');
         this.api.getAssignmentState(assessment.id).subscribe({
           next: (result) => this.assignment.set(result),

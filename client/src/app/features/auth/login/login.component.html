@@ -46,7 +46,6 @@
 
       <div class="options">
         <label><input type="checkbox" class="checkbox" formControlName="rememberMe" /> Remember me</label>
-        <button type="button" class="link" (click)="notYetAvailable('Password reset')">Forgot password?</button>
       </div>
 
       <button type="submit" class="btn btn-primary btn-block submit" [disabled]="busy() || locked() > 0">

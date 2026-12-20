@@ -1,6 +1,7 @@
 //Inserts sample Admin, Instructor, Student & courses
 import bcrypt from 'bcryptjs';
 import { getClient, pool } from '../config/db';
+import { writeSampleFiles } from './sampleFiles';
 
 const IDS = {
     // Users
@@ -107,7 +108,7 @@ async function seed() {
        VALUES
          ($1, $4, 'Arrays & Complexity', 'Big-O notation and contiguous memory layouts.', '/uploads/cs201-arrays.pdf', 'PDF', 1048576, 45, 1),
          ($2, $4, 'Linked lists', 'Singly and doubly linked list operations and pointer manipulation.', '/uploads/cs201-linked-lists.pdf', 'PDF', 2097152, 60, 2),
-         ($3, $4, 'Stacks & Queues', 'LIFO and FIFO abstract data types and applications.', '/uploads/cs201-stacks-queues.pptx', 'PPTX', 1572864, 50, 3)
+         ($3, $4, 'Stacks & Queues', 'LIFO and FIFO abstract data types and applications.', '/uploads/cs201-stacks-queues.pdf', 'PDF', 1572864, 50, 3)
        ON CONFLICT (id) DO NOTHING`,
             [IDS.lesson1, IDS.lesson2, IDS.lesson3, IDS.cs201]
         );
@@ -302,6 +303,16 @@ async function seed() {
        WHERE NOT EXISTS (SELECT 1 FROM audit_log)`,
             [IDS.admin, IDS.cs201]
         );
+
+        // 9. Real files behind the seeded links (also repairs databases seeded before these existed)
+        await client.query(
+            `UPDATE lessons SET material_url = '/uploads/cs201-stacks-queues.pdf', file_type = 'PDF'
+       WHERE id = $1 AND material_url = '/uploads/cs201-stacks-queues.pptx'`,
+            [IDS.lesson3]
+        );
+        for (const [url, size] of Object.entries(await writeSampleFiles())) {
+            await client.query(`UPDATE lessons SET file_size_bytes = $1 WHERE material_url = $2`, [size, url]);
+        }
 
         await client.query('COMMIT');
         console.log('Seed data inserted successfully.');
