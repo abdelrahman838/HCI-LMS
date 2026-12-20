@@ -1,11 +1,13 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { DomSanitizer } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { apiErrorMessage } from '../../../core/api/api-error';
 import { StudentApi } from '../../../core/api/student-api';
 import { StudentCourse, StudentCourseModules, StudentMaterial } from '../../../core/models/student.models';
 import { ToastService } from '../../../core/services/toast.service';
+import { videoEmbedUrl } from '../../../core/utils/video';
 import { environment } from '../../../../environments/environment';
 
 @Component({
@@ -21,10 +23,17 @@ export class StudentCourseDetailComponent implements OnInit {
   private api = inject(StudentApi);
   private toast = inject(ToastService);
   private destroyRef = inject(DestroyRef);
+  private sanitizer = inject(DomSanitizer);
 
   course = signal<StudentCourse | null>(null);
   content = signal<StudentCourseModules | null>(null);
   material = signal<StudentMaterial | null>(null);
+  /** Player URL for YouTube / Vimeo links; null for direct video files. */
+  embedUrl = computed(() => {
+    const url = videoEmbedUrl(this.material()?.url);
+    // Safe to trust: videoEmbedUrl only returns fixed player hosts with a validated video id.
+    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
+  });
   loading = signal(true);
   busy = signal(false);
   error = signal<string | null>(null);
@@ -119,16 +128,8 @@ export class StudentCourseDetailComponent implements OnInit {
     });
   }
 
-  readonly mockDocumentUrl = '/mock-document.pdf';
-
   fileUrl(path: string | null): string | null {
     if (!path) return null;
     return /^https?:\/\//i.test(path) ? path : new URL(path, new URL(environment.apiUrl, location.origin)).href;
-  }
-
-  documentUrl(material: StudentMaterial): string {
-    const isPdf = /pdf/i.test(material.fileType ?? '') || /\.pdf(?:$|\?)/i.test(material.fileUrl ?? '');
-    if (isPdf) return this.mockDocumentUrl;
-    return this.fileUrl(material.fileUrl) ?? this.mockDocumentUrl;
   }
 }
