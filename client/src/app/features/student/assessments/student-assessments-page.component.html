@@ -55,22 +55,29 @@
                 }
 
                 @if (state.canSubmit) {
-                  <div class="assignment-form">
+                  <form class="assignment-form" [formGroup]="submissionForm" (ngSubmit)="submitAssignment()" novalidate>
                     <h3 class="h4">{{ state.submission ? 'Submit another attempt' : 'Submit your work' }}</h3>
                     <p class="text-s text-secondary">Allowed types: {{ (detail()!.allowedFileTypes || []).join(', ') || 'PDF, DOCX, PPTX, ZIP' }} · Up to {{ detail()!.maxFileSizeMb || 25 }} MB per file · {{ state.attemptsLeft }} attempt(s) left</p>
                     <label class="file-picker">
                       <span class="btn btn-secondary btn-sm">Choose files</span>
                       <input type="file" multiple [accept]="'.' + (detail()!.allowedFileTypes || ['PDF','DOCX','PPTX','ZIP']).join(',.')" (change)="uploadFiles($event)" [disabled]="busy()" />
                     </label>
-                    @for (file of uploaded(); track file.fileId) {
+                    @if (fileError()) {
+                      <span class="field-error" role="alert">{{ fileError() }}</span>
+                    } @else if (showError('files')) {
+                      <span class="field-error" role="alert">Upload at least one file.</span>
+                    }
+                    @for (file of submissionForm.controls.files.value; track file.fileId) {
                       <div class="file-row"><span class="grow">{{ file.fileName }}</span><button type="button" class="btn btn-ghost btn-sm" (click)="removeFile(file.fileId)">Remove</button></div>
                     }
                     <label class="field-label" for="submission-comment">Comment (optional)</label>
-                    <textarea id="submission-comment" class="input comment" [value]="comment()" (input)="comment.set($any($event.target).value)" maxlength="2000"></textarea>
-                    <label class="integrity"><input type="checkbox" [checked]="ownWork()" (change)="ownWork.set($any($event.target).checked)" /><span>I confirm this submission is my own work.</span></label>
-                    <button class="btn btn-primary" type="button" [disabled]="busy() || !uploaded().length || !ownWork()" (click)="submitAssignment()">{{ busy() ? 'Submitting…' : 'Submit assignment' }}</button>
+                    <textarea id="submission-comment" class="input comment" formControlName="comment" maxlength="2000" [class.invalid]="showError('comment')"></textarea>
+                    @if (showError('comment')) { <span class="field-error">Keep the comment under 2000 characters.</span> }
+                    <label class="integrity"><input type="checkbox" formControlName="ownWork" [attr.aria-invalid]="showError('ownWork')" /><span>I confirm this submission is my own work.</span></label>
+                    @if (showError('ownWork')) { <span class="field-error" role="alert">Confirm that this is your own work.</span> }
+                    <button class="btn btn-primary" type="submit" [disabled]="busy()">{{ busy() ? 'Submitting…' : 'Submit assignment' }}</button>
                     @if (state.willBeLate) { <p class="text-s text-danger">This submission will be marked late. A late penalty may apply.</p> }
-                  </div>
+                  </form>
                 } @else if (!state.submission) {
                   <p class="empty-state">{{ state.closedReason === 'not_yet_available' ? 'This assignment is not available yet.' : state.closedReason === 'no_attempts_left' ? 'No attempts remain.' : 'This assignment is closed.' }}</p>
                 }
