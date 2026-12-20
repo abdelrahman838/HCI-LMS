@@ -44,11 +44,6 @@ export class LoginComponent {
     return control.invalid && (control.touched || this.submitted());
   }
 
-  notYetAvailable(feature: string): void {
-    this.error.set(null);
-    this.notice.set(`${feature} isn't available yet. Contact the administrator.`);
-  }
-
   submit(): void {
     this.submitted.set(true);
     if (this.form.invalid || this.busy() || this.locked()) return;

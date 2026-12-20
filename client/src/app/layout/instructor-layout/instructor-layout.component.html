@@ -64,11 +64,6 @@
         <input #q id="instructor-global-search" class="input" type="search" placeholder="Search courses by title or code…" />
       </form>
 
-      <button type="button" class="icon-btn bordered bell" aria-label="Notifications" (click)="notYetAvailable('Notifications')">
-        <app-icon name="bell" />
-        <span class="dot" aria-hidden="true"></span>
-      </button>
-
       @if (session.user(); as me) {
         <div class="me">
           <app-avatar [name]="me.name" />

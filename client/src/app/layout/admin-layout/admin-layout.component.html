@@ -35,12 +35,6 @@
         <app-icon name="log-out" /><span class="label">Log out</span>
       </button>
     </nav>
-
-    <div class="help-card">
-      <p class="h4">Need help?</p>
-      <p class="text-s">Browse the help center or contact support.</p>
-      <button type="button" class="btn btn-secondary btn-sm" (click)="notYetAvailable('The help center')">Get help</button>
-    </div>
   </aside>
 
   <div class="main">
@@ -63,11 +57,6 @@
         <label class="sr-only" for="global-search">Search users</label>
         <input #q id="global-search" class="input" type="search" placeholder="Search users by name or email…" />
       </form>
-
-      <button type="button" class="icon-btn bordered bell" aria-label="Notifications" (click)="notYetAvailable('Notifications')">
-        <app-icon name="bell" />
-        <span class="dot" aria-hidden="true"></span>
-      </button>
 
       @if (session.user(); as me) {
         <div class="me">
